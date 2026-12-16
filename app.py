@@ -78,13 +78,24 @@ st.markdown(
     .barista-note {
         background: #30241e;
         border-left: 3px solid #d08a5a;
-        padding: 10px 14px;
+        padding: 14px 16px;
         border-radius: 0 12px 12px 0;
-        font-size: 13px;
-        line-height: 1.4;
-        font-style: italic;
+        font-size: 13.5px;
+        line-height: 1.45;
         margin-top: 10px;
         color: #f6eee6;
+        text-align: center;
+    }
+    .barista-note .drink-name {
+        font-weight: 700;
+        font-size: 15px;
+        display: block;
+        margin-bottom: 4px;
+    }
+    .barista-note .one-liner {
+        display: block;
+        margin-bottom: 8px;
+        font-style: italic;
     }
     .closed-box {
         background: linear-gradient(135deg, #2c211b 0%, #1a120e 100%);
@@ -679,6 +690,22 @@ with col_right:
         res = st.session_state.last_result
         r = res["rating"]
         t = res["target"]
+
+        # Clean and format the Gemini verdict for centered display
+        raw_verdict = res["verdict"] or ""
+        lines = [line.strip() for line in raw_verdict.split("\n") if line.strip()]
+        drink_name = ""
+        one_liner = ""
+        rest = ""
+
+        if lines:
+            # First non-empty line is usually the drink name (often wrapped in **)
+            drink_name = lines[0].replace("**", "").replace('"', "").replace("'", "").strip()
+            if len(lines) > 1:
+                one_liner = lines[1].replace('"', "").replace("'", "").strip()
+            if len(lines) > 2:
+                rest = "<br>".join(lines[2:])
+
         st.markdown(
             f"""
             <div class="score-banner">
@@ -689,7 +716,11 @@ with col_right:
                     <strong>🎯 Optimal:</strong> {t['bean_pct']}% Beans / {t['water_pct']}% Water / {t['milk_pct']}% Milk &bull; {t['roast']} &bull; {t['method']} ({t['temp']})
                 </div>
             </div>
-            <div class="barista-note">{res['verdict']}</div>
+            <div class="barista-note">
+                {f'<span class="drink-name">{drink_name}</span>' if drink_name else ''}
+                {f'<span class="one-liner">{one_liner}</span>' if one_liner else ''}
+                {rest}
+            </div>
             """,
             unsafe_allow_html=True,
         )
