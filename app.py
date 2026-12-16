@@ -466,7 +466,7 @@ with col_left:
 
 # COLUMN 2: Compact Brew Controls
 with col_mid:
-    st.markdown("**🎛️ Craft Your Brew**")
+    st.markdown("**🎛️ Make Coffee**")
     bean_pct = st.slider("Coffee / Beans (%)", 5, 45, 20, 1)
     max_milk = 100 - bean_pct - 10
     milk_pct = st.slider("Milk (%)", 0, max_milk, min(20, max_milk), 1)
@@ -477,7 +477,7 @@ with col_mid:
     method_choice = st.selectbox("Process", METHOD_OPTIONS)
     temp_choice = st.radio("Temp", ["Hot", "Iced"], horizontal=True)
 
-    if st.button("☕ Serve & Rate Brew", type="primary", use_container_width=True):
+    if st.button("☕ Rate your coffee", type="primary", use_container_width=True):
         player_brew = {
             "bean_pct": bean_pct,
             "water_pct": water_pct,
@@ -523,15 +523,6 @@ with col_right:
                 </div>
             </div>
             <div class="barista-note">{res['verdict']}</div>
-            """,
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            """
-            <div class="panel-box" style="text-align:center; color:#a89b91; font-size:13px; margin-top:8px;">
-                Adjust the sliders &amp; process on the left, then hit <strong>Serve &amp; Rate Brew</strong> to see your rating here!
-            </div>
             """,
             unsafe_allow_html=True,
         )
