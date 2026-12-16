@@ -130,50 +130,14 @@ if not is_open:
         if not st.checkbox("Temporarily unlock espresso machine for testing"):
             st.stop()
 
-# --- Scenario Pool ---
-SCENARIOS = [
-    {
-        "time": "08:45 AM",
-        "hour": 8,
-        "previous": "Stuck in Morning Traffic (Groggy)",
-        "upcoming": "Deep Coding / Analytical Sprint",
-        "hint": "Morning fog needs high clarity, strong coffee ratio, and minimal milk.",
-    },
-    {
-        "time": "10:05 AM",
-        "hour": 10,
-        "previous": "Irritating / Stressful Budget Meeting",
-        "upcoming": "Precision Machining / Hands-On Work",
-        "hint": "Fast brew, zero hand jitters, and warm milk to calm post-meeting stress.",
-    },
-    {
-        "time": "01:30 PM",
-        "hour": 13,
-        "previous": "Heavy Carb Lunch (Post-Lunch Slump)",
-        "upcoming": "Long Client / Strategy Meeting (2 hrs)",
-        "hint": "Steady slow-release caffeine and balanced milk to avoid a mid-pitch crash.",
-    },
-    {
-        "time": "03:45 PM",
-        "hour": 15,
-        "previous": "Heavy Physical / Shop Floor Inspection",
-        "upcoming": "Wrapping Up Reports & Commute Home",
-        "hint": "Late afternoon + physical heat calls for hydration, lighter caffeine, and iced temp.",
-    },
-    {
-        "time": "11:15 AM",
-        "hour": 11,
-        "previous": "Staring at Spreadsheets for 3 Hours",
-        "upcoming": "1-on-1 Performance Review",
-        "hint": "Smooth mental reset without making them overly wired or anxious.",
-    },
-    {
-        "time": "05:20 PM",
-        "hour": 17,
-        "previous": "Urgent Server Outage Fire-Drill",
-        "upcoming": "Heading Home for Dinner & Sleep",
-        "hint": "High adrenaline already—too much caffeine now will wreck their sleep!",
-    },
+# --- Dynamic Work Update Generator ---
+OFFICE_TIMES = [
+    ("09:15 AM", 9),
+    ("10:05 AM", 10),
+    ("11:30 AM", 11),
+    ("02:15 PM", 14),
+    ("03:40 PM", 15),
+    ("04:50 PM", 16),
 ]
 
 ROAST_OPTIONS = [
@@ -191,11 +155,44 @@ METHOD_OPTIONS = [
 ]
 
 
+def generate_work_update() -> dict:
+    time_label, hour = random.choice(OFFICE_TIMES)
+    excel_mins = random.randint(30, 90)
+    sap_mins = random.randint(20, 40)
+
+    just_finished_pool = [
+        ("Waiting till coffee time with nothing else to do", "bored"),
+        (f"Staring at excel for exactly {excel_mins} minutes", "excel"),
+        ("Irritating TR meeting got over", "irritated"),
+        ("Mentoring mentees for 10 mins straight. Now i am tired", "tired"),
+        ("Mentees getting under my skin", "annoyed"),
+        (f"Machining in SAP for last {sap_mins} minutes. I deserve coffee now", "sap"),
+    ]
+
+    up_next_pool = [
+        ("TR meeting in 10 mins for 2 hrs straight. I need energy", "tr_meeting"),
+        ("Going to give my mentee a piece of my mind. Need coffee to sound tough", "mentee_talk"),
+        ("Machining in SAP for next 20 minutes. I shouldn't sleep off", "sap_next"),
+    ]
+
+    prev_text, prev_tag = random.choice(just_finished_pool)
+    next_text, next_tag = random.choice(up_next_pool)
+
+    return {
+        "time": time_label,
+        "hour": hour,
+        "previous": prev_text,
+        "prev_tag": prev_tag,
+        "upcoming": next_text,
+        "next_tag": next_tag,
+    }
+
+
 # --- Target Chemistry & Grading ---
 def get_optimal_target(scenario: dict) -> dict:
     hour = scenario["hour"]
-    prev = scenario["previous"]
-    nxt = scenario["upcoming"]
+    prev_tag = scenario["prev_tag"]
+    next_tag = scenario["next_tag"]
 
     bean_pct = 20
     milk_pct = 20
@@ -203,41 +200,46 @@ def get_optimal_target(scenario: dict) -> dict:
     method = METHOD_OPTIONS[1]
     temp = "Hot"
 
-    if hour < 10:
-        bean_pct += 10
-        milk_pct -= 10
-        roast = ROAST_OPTIONS[0]
-    elif hour >= 17:
-        bean_pct = 10
-        milk_pct = 25
-        roast = ROAST_OPTIONS[3]
-
-    if "Machining" in nxt:
-        method = METHOD_OPTIONS[0]
-        roast = ROAST_OPTIONS[1]
-        bean_pct = 16
-        milk_pct = 18
-    elif "Long Client" in nxt:
-        method = METHOD_OPTIONS[2]
-        bean_pct = 22
-        milk_pct = 28
-    elif "Coding" in nxt:
-        method = METHOD_OPTIONS[1]
+    # Base adjustments from Up Next
+    if next_tag == "tr_meeting":
+        # 2-hr TR meeting in 10 mins -> fast prep + sustained slow-release energy
+        method = METHOD_OPTIONS[0]  # Fast 45s prep since meeting is in 10 mins
+        roast = ROAST_OPTIONS[2]   # Strong kick for 2 hrs
+        bean_pct = 26
+        milk_pct = 22
+    elif next_tag == "mentee_talk":
+        # Sound tough without losing cool -> bold, low milk, dark roast
+        method = METHOD_OPTIONS[2]  # French Press bold body
+        roast = ROAST_OPTIONS[1]   # Smooth & controlled (no jittery voice)
         bean_pct = 28
         milk_pct = 8
-    elif "Wrapping Up" in nxt:
-        temp = "Iced"
-        method = METHOD_OPTIONS[3]
-        bean_pct = 14
-        milk_pct = 20
+    elif next_tag == "sap_next":
+        # Stay awake in SAP without fat-fingering entries -> crisp clarity & hydration
+        method = METHOD_OPTIONS[1]  # Clean V60 clarity
+        roast = ROAST_OPTIONS[0]   # High clarity Arabica
+        bean_pct = 24
+        milk_pct = 12
 
-    if "Irritating" in prev or "Outage" in prev:
+    # Modifiers from Just Finished
+    if prev_tag in ("irritated", "annoyed"):
+        # High blood pressure from TR meeting or mentees -> add soothing milk
         milk_pct = min(40, milk_pct + 12)
-        bean_pct = max(10, bean_pct - 4)
-    elif "Physical" in prev:
-        temp = "Iced"
-        milk_pct = max(10, milk_pct - 10)
         bean_pct = max(12, bean_pct - 4)
+        roast = ROAST_OPTIONS[1]  # Low jitter so they don't snap
+    elif prev_tag == "excel":
+        # Screen fatigue -> boost clarity & slight caffeine bump
+        bean_pct = min(35, bean_pct + 4)
+        milk_pct = max(5, milk_pct - 4)
+    elif prev_tag == "tired":
+        # Mentee fatigue -> bump beans slightly
+        bean_pct = min(35, bean_pct + 4)
+    elif prev_tag == "sap":
+        # Earned reward after SAP -> balanced comfort
+        milk_pct = min(35, milk_pct + 5)
+
+    # Afternoon temperature tweak
+    if hour >= 15 and next_tag == "sap_next":
+        temp = "Iced"
 
     water_pct = 100 - bean_pct - milk_pct
     return {
@@ -395,7 +397,7 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
 
     client = genai.Client(api_key=api_key)
     prompt = f"""
-    Scenario: Time {scenario['time']} | Just Finished: {scenario['previous']} | Up Next: {scenario['upcoming']}
+    Work Update: Time {scenario['time']} | Just Finished: {scenario['previous']} | Up Next: {scenario['upcoming']}
     Player Brew: {player['bean_pct']}% Beans ({player['roast']}), {player['water_pct']}% Water, {player['milk_pct']}% Milk, {player['method']} ({player['temp']})
     Target Brew: {target['bean_pct']}% Beans ({target['roast']}), {target['water_pct']}% Water, {target['milk_pct']}% Milk, {target['method']} ({target['temp']})
     Score: {rating['score']}/100 ({rating['grade']})
@@ -408,7 +410,7 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
                 system_instruction=(
                     "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
                     "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
-                    "to the coworker after drinking it based on their score/ratios. Keep it concise so it fits in a compact card."
+                    "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
                 ),
                 temperature=0.85,
             ),
@@ -420,7 +422,7 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
 
 # --- Session State ---
 if "scenario" not in st.session_state:
-    st.session_state.scenario = random.choice(SCENARIOS)
+    st.session_state.scenario = generate_work_update()
 if "rounds_played" not in st.session_state:
     st.session_state.rounds_played = 0
 if "total_score" not in st.session_state:
@@ -430,8 +432,7 @@ if "last_result" not in st.session_state:
 
 
 def next_round():
-    choices = [s for s in SCENARIOS if s != st.session_state.scenario]
-    st.session_state.scenario = random.choice(choices)
+    st.session_state.scenario = generate_work_update()
     st.session_state.last_result = None
 
 
@@ -445,13 +446,13 @@ avg_score = (
 # --- 3-Column Single-Screen Layout ---
 col_left, col_mid, col_right = st.columns([1.05, 1.15, 1.2], gap="medium")
 
-# COLUMN 1: Incoming Ticket & Scoreboard
+# COLUMN 1: Work Update & Scoreboard
 with col_left:
     st.markdown(
         f"""
         <div class="panel-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <span style="font-size:12px; color:#d49a6a; font-weight:bold; letter-spacing:0.8px;">📋 OFFICE TICKET</span>
+                <span style="font-size:12px; color:#d49a6a; font-weight:bold; letter-spacing:0.8px;">📋 WORK UPDATE</span>
                 <span class="ticket-badge">🕒 {sc['time']}</span>
             </div>
             <p style="margin:6px 0; font-size:14px;"><strong>⏪ Just Finished:</strong><br>{sc['previous']}</p>
@@ -465,7 +466,7 @@ with col_left:
         """,
         unsafe_allow_html=True,
     )
-    if st.button("🎲 New Order / Skip", use_container_width=True):
+    if st.button("🎲 New Work Update", use_container_width=True):
         next_round()
         st.rerun()
 
@@ -510,7 +511,7 @@ with col_right:
         water_pct,
         milk_pct,
         temp_choice,
-        is_stressed=("Irritating" in sc["previous"] or "Outage" in sc["previous"]),
+        is_stressed=(sc["prev_tag"] in ("irritated", "annoyed")),
     )
 
     if st.session_state.last_result:
