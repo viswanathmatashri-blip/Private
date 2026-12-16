@@ -1,51 +1,138 @@
+import datetime
 import random
-import time
+from zoneinfo import ZoneInfo
 import streamlit as st
 import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 
-# --- Page Config ---
+# --- Page Config (Wide layout for 1-screen fit) ---
 st.set_page_config(
-    page_title="Caffeine Protocol | Office Barista Game",
+    page_title="Caffeine Protocol | CUNADO Barista",
     page_icon="☕",
-    layout="centered",
+    layout="wide",
 )
 
-# --- Custom Styling ---
+# --- Compact Single-Screen CSS ---
 st.markdown(
     """
     <style>
+    header[data-testid="stHeader"] { display: none; }
+    .block-container {
+        padding-top: 0.75rem !important;
+        padding-bottom: 0.5rem !important;
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+        max-width: 1400px;
+    }
     .stApp {
         background-color: #12100e;
         color: #f3ece7;
     }
-    .scenario-box {
-        background: linear-gradient(135deg, #231d19 0%, #191512 100%);
-        border: 1px solid #4a3d33;
-        border-radius: 14px;
-        padding: 18px 20px;
-        margin-bottom: 18px;
+    div[data-testid="stVerticalBlock"] > div {
+        gap: 0.45rem !important;
     }
-    .score-card {
-        background-color: #1e1a17;
+    .top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #1b1714;
+        border: 1px solid #38302a;
+        border-radius: 10px;
+        padding: 8px 16px;
+        margin-bottom: 8px;
+    }
+    .panel-box {
+        background: #1a1613;
         border: 1px solid #38302a;
         border-radius: 12px;
-        padding: 18px;
-        margin-top: 12px;
+        padding: 12px 14px;
+        height: 100%;
+    }
+    .ticket-badge {
+        background: #332922;
+        color: #f5cba7;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .score-banner {
+        background: #241e19;
+        border: 1px solid #d49a6a;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-top: 6px;
     }
     .barista-note {
-        background-color: #26201c;
-        border-left: 4px solid #d49a6a;
-        padding: 14px 18px;
-        border-radius: 0 10px 10px 0;
+        background: #26201c;
+        border-left: 3px solid #d49a6a;
+        padding: 8px 12px;
+        border-radius: 0 8px 8px 0;
+        font-size: 13px;
+        line-height: 1.35;
         font-style: italic;
-        margin-top: 14px;
+        margin-top: 8px;
+    }
+    .closed-box {
+        background: linear-gradient(135deg, #241916 0%, #171210 100%);
+        border: 2px solid #8c3b2b;
+        border-radius: 16px;
+        padding: 50px 30px;
+        text-align: center;
+        margin-top: 40px;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+# --- IST Clock & Office Hours Check ---
+ist_now = datetime.datetime.now(ZoneInfo("Asia/Kolkata"))
+ist_str = ist_now.strftime("%a, %d %b %Y • %I:%M:%S %p IST")
+is_weekday = ist_now.weekday() < 5  # Mon=0 .. Fri=4
+is_office_hours = datetime.time(8, 0) <= ist_now.time() < datetime.time(18, 0)
+is_open = is_weekday and is_office_hours
+
+# --- Top Header Bar ---
+st.markdown(
+    f"""
+    <div class="top-bar">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:22px; font-weight:800; color:#f3ece7;">☕ Caffeine Protocol</span>
+            <span style="font-size:12px; color:#a89b91;">| CUNADO Office Edition</span>
+        </div>
+        <div style="font-size:13px; font-weight:600; color:#d49a6a;">
+            🇮🇳 {ist_str}
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# --- Office Closed Gate ---
+if not is_open:
+    st.markdown(
+        f"""
+        <div class="closed-box">
+            <div style="font-size:48px; margin-bottom:10px;">🔒☕</div>
+            <h2 style="color:#ff8a75; margin:0 0 10px 0;">
+                CUNADO office is closed. No coffee for you till the next working day!!
+            </h2>
+            <p style="color:#cbbeb5; font-size:15px; margin:0;">
+                Operating Hours: <strong>Monday – Friday, 08:00 AM to 06:00 PM IST</strong><br>
+                Current IST Time: <strong>{ist_str}</strong>
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    # Optional discreet test toggle at bottom for off-hours testing
+    with st.expander("🛠️ Developer Override (Test Outside Office Hours)"):
+        if not st.checkbox("Temporarily unlock espresso machine for testing"):
+            st.stop()
+    else:
+        st.stop()
 
 # --- Scenario Pool ---
 SCENARIOS = [
@@ -54,61 +141,61 @@ SCENARIOS = [
         "hour": 8,
         "previous": "Stuck in Morning Traffic (Groggy)",
         "upcoming": "Deep Coding / Analytical Sprint",
-        "hint": "Early morning brain fog needs high clarity, strong coffee ratio, and minimal heavy milk.",
+        "hint": "Morning fog needs high clarity, strong coffee ratio, and minimal milk.",
     },
     {
         "time": "10:05 AM",
         "hour": 10,
         "previous": "Irritating / Stressful Budget Meeting",
         "upcoming": "Precision Machining / Hands-On Work",
-        "hint": "Needs a fast brew, zero hand-shaking jitters, and warm milk to calm post-meeting stress.",
+        "hint": "Fast brew, zero hand jitters, and warm milk to calm post-meeting stress.",
     },
     {
         "time": "01:30 PM",
         "hour": 13,
         "previous": "Heavy Carb Lunch (Post-Lunch Slump)",
         "upcoming": "Long Client / Strategy Meeting (2 hrs)",
-        "hint": "Needs steady, slow-release caffeine and balanced milk so energy doesn't crash mid-pitch.",
+        "hint": "Steady slow-release caffeine and balanced milk to avoid a mid-pitch crash.",
     },
     {
         "time": "03:45 PM",
         "hour": 15,
         "previous": "Heavy Physical / Shop Floor Inspection",
         "upcoming": "Wrapping Up Reports & Commute Home",
-        "hint": "Late afternoon + physical heat calls for hydration, lighter caffeine, and a chilled drink.",
+        "hint": "Late afternoon + physical heat calls for hydration, lighter caffeine, and iced temp.",
     },
     {
         "time": "11:15 AM",
         "hour": 11,
         "previous": "Staring at Spreadsheets for 3 Hours",
         "upcoming": "1-on-1 Performance Review",
-        "hint": "Needs a smooth mental reset without making them overly wired or anxious.",
+        "hint": "Smooth mental reset without making them overly wired or anxious.",
     },
     {
         "time": "05:20 PM",
         "hour": 17,
         "previous": "Urgent Server Outage Fire-Drill",
         "upcoming": "Heading Home for Dinner & Sleep",
-        "hint": "High adrenaline already—too much caffeine now will wreck their sleep tonight!",
+        "hint": "High adrenaline already—too much caffeine now will wreck their sleep!",
     },
 ]
 
 ROAST_OPTIONS = [
-    "Light-Medium Arabica (Bright & High Clarity)",
-    "Medium-Dark Arabica (Smooth & Low Jitter)",
-    "High-Caffeine Robusta Blend (Strong Kick)",
-    "Swiss Water Decaf / Half-Caf (Zero Jitters)",
+    "Light-Medium Arabica (High Clarity)",
+    "Medium-Dark Arabica (Low Jitter)",
+    "High-Caffeine Robusta (Strong Kick)",
+    "Swiss Water Decaf / Half-Caf",
 ]
 
 METHOD_OPTIONS = [
-    "Espresso / Cortado (Fast 45s)",
-    "V60 Pour-Over (Clean 2.5m)",
-    "French Press (Rich 4m)",
+    "Espresso / Cortado (45s)",
+    "V60 Pour-Over (2.5m)",
+    "French Press (4m)",
     "Flash-Chilled Cold Brew (30s)",
 ]
 
 
-# --- 1. Target Chemistry Engine ---
+# --- Target Chemistry & Grading ---
 def get_optimal_target(scenario: dict) -> dict:
     hour = scenario["hour"]
     prev = scenario["previous"]
@@ -120,7 +207,6 @@ def get_optimal_target(scenario: dict) -> dict:
     method = METHOD_OPTIONS[1]
     temp = "Hot"
 
-    # Time rules
     if hour < 10:
         bean_pct += 10
         milk_pct -= 10
@@ -130,7 +216,6 @@ def get_optimal_target(scenario: dict) -> dict:
         milk_pct = 25
         roast = ROAST_OPTIONS[3]
 
-    # Upcoming rules
     if "Machining" in nxt:
         method = METHOD_OPTIONS[0]
         roast = ROAST_OPTIONS[1]
@@ -150,7 +235,6 @@ def get_optimal_target(scenario: dict) -> dict:
         bean_pct = 14
         milk_pct = 20
 
-    # Previous rules
     if "Irritating" in prev or "Outage" in prev:
         milk_pct = min(40, milk_pct + 12)
         bean_pct = max(10, bean_pct - 4)
@@ -170,20 +254,11 @@ def get_optimal_target(scenario: dict) -> dict:
     }
 
 
-# --- 2. Grading Engine ---
 def rate_player_brew(player: dict, target: dict) -> dict:
     score = 100
-
-    # Penalize ratio differences
-    bean_diff = abs(player["bean_pct"] - target["bean_pct"])
-    milk_diff = abs(player["milk_pct"] - target["milk_pct"])
-    water_diff = abs(player["water_pct"] - target["water_pct"])
-
-    score -= bean_diff * 1.4
-    score -= milk_diff * 1.0
-    score -= water_diff * 0.6
-
-    # Penalize wrong roast, method, or temperature
+    score -= abs(player["bean_pct"] - target["bean_pct"]) * 1.4
+    score -= abs(player["milk_pct"] - target["milk_pct"]) * 1.0
+    score -= abs(player["water_pct"] - target["water_pct"]) * 0.6
     if player["roast"] != target["roast"]:
         score -= 12
     if player["method"] != target["method"]:
@@ -192,7 +267,6 @@ def rate_player_brew(player: dict, target: dict) -> dict:
         score -= 10
 
     final_score = max(0, min(100, round(score)))
-
     if final_score >= 90:
         grade = "S — Master Barista 🏆"
     elif final_score >= 78:
@@ -200,27 +274,26 @@ def rate_player_brew(player: dict, target: dict) -> dict:
     elif final_score >= 62:
         grade = "B — Drinkable 👍"
     elif final_score >= 45:
-        grade = "C — Questionable Mix 😬"
+        grade = "C — Questionable 😬"
     else:
         grade = "F — HR Incident 💀"
-
     return {"score": final_score, "grade": grade}
 
 
-# --- 3. Dynamic HTML/CSS Animated Coffee Mug ---
-def render_animated_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_stressed: bool):
+# --- Compact Animated Mug ---
+def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_stressed: bool):
     is_iced = temp == "Iced"
     shake_css = "animation: jitter 0.4s ease-in-out 4;" if is_stressed else ""
     steam_display = "none" if is_iced else "flex"
     ice_display = "block" if is_iced else "none"
 
     html_code = f"""
-    <div style="display:flex; justify-content:center; align-items:center; padding: 10px 0; font-family: sans-serif;">
+    <div style="display:flex; justify-content:center; align-items:center; padding: 2px 0; font-family: sans-serif;">
       <style>
         @keyframes rise {{
           0% {{ transform: translateY(0) scaleX(1); opacity: 0; }}
           50% {{ opacity: 0.7; }}
-          100% {{ transform: translateY(-35px) scaleX(1.3); opacity: 0; }}
+          100% {{ transform: translateY(-22px) scaleX(1.2); opacity: 0; }}
         }}
         @keyframes jitter {{
           0%, 100% {{ transform: rotate(0deg); }}
@@ -236,165 +309,120 @@ def render_animated_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_st
         }}
         .steam-box {{
           display: {steam_display};
-          gap: 12px;
-          height: 32px;
-          margin-bottom: 4px;
+          gap: 10px;
+          height: 22px;
+          margin-bottom: 2px;
         }}
         .steam {{
-          width: 6px;
-          height: 22px;
+          width: 5px;
+          height: 16px;
           background: rgba(255, 255, 255, 0.45);
           border-radius: 10px;
-          filter: blur(3px);
-          animation: rise 2.2s infinite ease-in-out;
+          filter: blur(2.5px);
+          animation: rise 2s infinite ease-in-out;
         }}
         .steam:nth-child(2) {{ animation-delay: 0.6s; }}
         .steam:nth-child(3) {{ animation-delay: 1.2s; }}
         .mug {{
           position: relative;
-          width: 125px;
-          height: 155px;
-          border: 4px solid #d7ccc8;
+          width: 105px;
+          height: 120px;
+          border: 3px solid #d7ccc8;
           border-top: none;
-          border-radius: 0 0 24px 24px;
+          border-radius: 0 0 18px 18px;
           overflow: hidden;
           background: rgba(255, 255, 255, 0.05);
-          box-shadow: 0 10px 25px rgba(0,0,0,0.5);
           display: flex;
           flex-direction: column-reverse;
         }}
         .handle {{
           position: absolute;
-          right: -30px;
-          top: 52px;
-          width: 24px;
-          height: 70px;
-          border: 5px solid #d7ccc8;
+          right: -22px;
+          top: 38px;
+          width: 18px;
+          height: 54px;
+          border: 4px solid #d7ccc8;
           border-left: none;
-          border-radius: 0 20px 20px 0;
+          border-radius: 0 14px 14px 0;
         }}
         .layer {{
           width: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 11px;
+          font-size: 10px;
           font-weight: bold;
-          transition: height 0.4s ease;
+          transition: height 0.35s ease;
         }}
-        .bean-layer {{
-          height: {bean_h}%;
-          background: #2c1608;
-          color: #f3ece7;
-        }}
-        .milk-layer {{
-          height: {milk_h}%;
-          background: #e8d8c8;
-          color: #2c1608;
-        }}
-        .water-layer {{
-          height: {water_h}%;
-          background: rgba(141, 91, 56, 0.65);
-          color: #ffffff;
-        }}
+        .bean-layer {{ height: {bean_h}%; background: #2c1608; color: #f3ece7; }}
+        .milk-layer {{ height: {milk_h}%; background: #e8d8c8; color: #2c1608; }}
+        .water-layer {{ height: {water_h}%; background: rgba(141, 91, 56, 0.65); color: #ffffff; }}
         .ice {{
           display: {ice_display};
           position: absolute;
-          top: 12px;
-          left: 20px;
-          width: 24px;
-          height: 24px;
+          top: 10px; left: 16px; width: 20px; height: 20px;
           background: rgba(220, 245, 255, 0.55);
           border: 1px solid rgba(255,255,255,0.8);
-          border-radius: 5px;
-          transform: rotate(15deg);
+          border-radius: 4px; transform: rotate(15deg);
         }}
         .ice2 {{
           display: {ice_display};
           position: absolute;
-          top: 18px;
-          right: 22px;
-          width: 22px;
-          height: 22px;
+          top: 14px; right: 18px; width: 18px; height: 18px;
           background: rgba(220, 245, 255, 0.5);
           border: 1px solid rgba(255,255,255,0.8);
-          border-radius: 5px;
-          transform: rotate(-18deg);
+          border-radius: 4px; transform: rotate(-18deg);
         }}
       </style>
-
       <div class="mug-wrapper">
         <div class="steam-box">
-          <div class="steam"></div>
-          <div class="steam"></div>
-          <div class="steam"></div>
+          <div class="steam"></div><div class="steam"></div><div class="steam"></div>
         </div>
         <div class="handle"></div>
         <div class="mug">
-          <div class="ice"></div>
-          <div class="ice2"></div>
-          <div class="layer bean-layer">{f"Beans {bean_h}%" if bean_h >= 10 else ""}</div>
-          <div class="layer milk-layer">{f"Milk {milk_h}%" if milk_h >= 10 else ""}</div>
-          <div class="layer water-layer">{f"Water {water_h}%" if water_h >= 10 else ""}</div>
+          <div class="ice"></div><div class="ice2"></div>
+          <div class="layer bean-layer">{f"Beans {bean_h}%" if bean_h >= 12 else ""}</div>
+          <div class="layer milk-layer">{f"Milk {milk_h}%" if milk_h >= 12 else ""}</div>
+          <div class="layer water-layer">{f"Water {water_h}%" if water_h >= 12 else ""}</div>
         </div>
       </div>
     </div>
     """
-    components.html(html_code, height=225)
+    components.html(html_code, height=155)
 
 
-# --- 4. Gemini API Judge & Teasing Barista ---
+# --- Gemini Verdict ---
 def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict) -> str:
     api_key = st.secrets.get("GEMINI_API_KEY", None)
     if not api_key:
-        return (
-            f"**Score: {rating['score']}/100 ({rating['grade']})** — "
-            "Add your `GEMINI_API_KEY` in Streamlit Secrets to unlock live barista judging and drink naming!"
-        )
+        return "Add `GEMINI_API_KEY` in Streamlit Secrets for live teasing barista commentary!"
 
     client = genai.Client(api_key=api_key)
     prompt = f"""
-    Scenario Given to Player:
-    - Current Time: {scenario['time']}
-    - Just Finished: {scenario['previous']}
-    - Up Next: {scenario['upcoming']}
-
-    Player's Brew Choice:
-    - Beans: {player['bean_pct']}% ({player['roast']})
-    - Water: {player['water_pct']}%
-    - Milk: {player['milk_pct']}%
-    - Method: {player['method']} ({player['temp']})
-
-    Ideal Target Brew:
-    - Beans: {target['bean_pct']}% ({target['roast']})
-    - Water: {target['water_pct']}%
-    - Milk: {target['milk_pct']}%
-    - Method: {target['method']} ({target['temp']})
-
-    Game Score: {rating['score']}/100 ({rating['grade']})
+    Scenario: Time {scenario['time']} | Just Finished: {scenario['previous']} | Up Next: {scenario['upcoming']}
+    Player Brew: {player['bean_pct']}% Beans ({player['roast']}), {player['water_pct']}% Water, {player['milk_pct']}% Milk, {player['method']} ({player['temp']})
+    Target Brew: {target['bean_pct']}% Beans ({target['roast']}), {target['water_pct']}% Water, {target['milk_pct']}% Milk, {target['method']} ({target['temp']})
+    Score: {rating['score']}/100 ({rating['grade']})
     """
-
     try:
         response = client.models.generate_content(
             model="gemini-3-flash-preview",
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=(
-                    "You are the witty, playfully teasing judge of an office coffee game called Caffeine Protocol. "
-                    "Do NOT use any personal names. Given the coworker's situation, what the player brewed, the ideal target, "
-                    "and their score out of 100: (1) Give their creation a funny custom drink name in bold, "
-                    "(2) Tease them playfully about what happens to the coworker after drinking it (especially if their ratios, "
-                    "caffeine level, or temperature were off), and (3) Keep it punchy in 3-4 short sentences."
+                    "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
+                    "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
+                    "to the coworker after drinking it based on their score/ratios. Keep it concise so it fits in a compact card."
                 ),
                 temperature=0.85,
             ),
         )
         return response.text
     except Exception as e:
-        return f"Espresso machine hiccuped (`{e}`), but your score is **{rating['score']}/100**!"
+        return f"Machine hiccup (`{e}`), score: **{rating['score']}/100**."
 
 
-# --- 5. Session State Initialization ---
+# --- Session State ---
 if "scenario" not in st.session_state:
     st.session_state.scenario = random.choice(SCENARIOS)
 if "rounds_played" not in st.session_state:
@@ -411,64 +439,77 @@ def next_round():
     st.session_state.last_result = None
 
 
-# --- 6. Main Game UI ---
-header_col1, header_col2 = st.columns([3, 1])
-with header_col1:
-    st.title("☕ Caffeine Protocol")
-with header_col2:
-    avg_score = (
-        round(st.session_state.total_score / st.session_state.rounds_played)
-        if st.session_state.rounds_played > 0
-        else 0
-    )
-    st.metric("Avg Rating", f"{avg_score}%", f"{st.session_state.rounds_played} served")
-
-st.caption("Read the office order below, dial in the optimal coffee chemistry, and serve it for a rating.")
-
-# Scenario Card provided by the game
 sc = st.session_state.scenario
-st.markdown(
-    f"""
-    <div class="scenario-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <span style="font-size:13px; text-transform:uppercase; letter-spacing:1px; color:#d49a6a; font-weight:bold;">
-                📋 Incoming Office Ticket
-            </span>
-            <span style="background:#332922; padding:4px 10px; border-radius:20px; font-size:13px; font-weight:bold;">
-                🕒 {sc['time']}
-            </span>
-        </div>
-        <p style="margin:6px 0;"><strong>⏪ Just Finished:</strong> {sc['previous']}</p>
-        <p style="margin:6px 0;"><strong>⏩ Up Next:</strong> {sc['upcoming']}</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
+avg_score = (
+    round(st.session_state.total_score / st.session_state.rounds_played)
+    if st.session_state.rounds_played > 0
+    else 0
 )
 
-if st.button("🎲 Deal Different Scenario", use_container_width=True):
-    next_round()
-    st.rerun()
+# --- 3-Column Single-Screen Layout ---
+col_left, col_mid, col_right = st.columns([1.05, 1.15, 1.2], gap="medium")
 
-st.divider()
+# COLUMN 1: Incoming Ticket & Scoreboard
+with col_left:
+    st.markdown(
+        f"""
+        <div class="panel-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:12px; color:#d49a6a; font-weight:bold; letter-spacing:0.8px;">📋 OFFICE TICKET</span>
+                <span class="ticket-badge">🕒 {sc['time']}</span>
+            </div>
+            <p style="margin:6px 0; font-size:14px;"><strong>⏪ Just Finished:</strong><br>{sc['previous']}</p>
+            <p style="margin:8px 0 4px 0; font-size:14px;"><strong>⏩ Up Next:</strong><br>{sc['upcoming']}</p>
+            <hr style="border-color:#38302a; margin:10px 0;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; color:#cbbeb5;">
+                <span>Served: <strong>{st.session_state.rounds_played}</strong></span>
+                <span>Avg Rating: <strong style="color:#d49a6a;">{avg_score}%</strong></span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button("🎲 New Order / Skip", use_container_width=True):
+        next_round()
+        st.rerun()
 
-# Player Brewing Controls + Live Mug Preview
-ctrl_col, mug_col = st.columns([1.3, 1])
-
-with ctrl_col:
-    st.subheader("🎛️ Craft Your Brew")
-    bean_pct = st.slider("Coffee / Beans (%)", min_value=5, max_value=45, value=20, step=1)
+# COLUMN 2: Compact Brew Controls
+with col_mid:
+    st.markdown("**🎛️ Craft Your Brew**")
+    bean_pct = st.slider("Coffee / Beans (%)", 5, 45, 20, 1)
     max_milk = 100 - bean_pct - 10
-    milk_pct = st.slider("Milk (%)", min_value=0, max_value=max_milk, value=min(20, max_milk), step=1)
+    milk_pct = st.slider("Milk (%)", 0, max_milk, min(20, max_milk), 1)
     water_pct = 100 - bean_pct - milk_pct
-    st.caption(f"💧 Auto-balanced Water: **{water_pct}%** (Total: 100%)")
+    st.caption(f"💧 Water: **{water_pct}%** &bull; Total: **100%**")
 
-    roast_choice = st.selectbox("Bean Roast Profile", ROAST_OPTIONS)
-    method_choice = st.selectbox("Brewing Process", METHOD_OPTIONS)
-    temp_choice = st.radio("Serving Temp", ["Hot", "Iced"], horizontal=True)
+    roast_choice = st.selectbox("Bean Roast", ROAST_OPTIONS)
+    method_choice = st.selectbox("Process", METHOD_OPTIONS)
+    temp_choice = st.radio("Temp", ["Hot", "Iced"], horizontal=True)
 
-with mug_col:
-    st.subheader("🥤 Live Mix")
-    render_animated_mug(
+    if st.button("☕ Serve & Rate Brew", type="primary", use_container_width=True):
+        player_brew = {
+            "bean_pct": bean_pct,
+            "water_pct": water_pct,
+            "milk_pct": milk_pct,
+            "roast": roast_choice,
+            "method": method_choice,
+            "temp": temp_choice,
+        }
+        target_brew = get_optimal_target(sc)
+        rating = rate_player_brew(player_brew, target_brew)
+        verdict = get_barista_verdict(sc, player_brew, target_brew, rating)
+
+        st.session_state.rounds_played += 1
+        st.session_state.total_score += rating["score"]
+        st.session_state.last_result = {
+            "rating": rating,
+            "target": target_brew,
+            "verdict": verdict,
+        }
+
+# COLUMN 3: Live Mug + Instant Rating & Verdict
+with col_right:
+    render_compact_mug(
         bean_pct,
         water_pct,
         milk_pct,
@@ -476,61 +517,30 @@ with mug_col:
         is_stressed=("Irritating" in sc["previous"] or "Outage" in sc["previous"]),
     )
 
-# Serve & Rate Button
-if st.button("☕ Serve & Rate Brew", type="primary", use_container_width=True):
-    player_brew = {
-        "bean_pct": bean_pct,
-        "water_pct": water_pct,
-        "milk_pct": milk_pct,
-        "roast": roast_choice,
-        "method": method_choice,
-        "temp": temp_choice,
-    }
-    target_brew = get_optimal_target(sc)
-    rating = rate_player_brew(player_brew, target_brew)
-
-    with st.status("Customer taking the first sip...", expanded=False) as status:
-        time.sleep(0.6)
-        verdict = get_barista_verdict(sc, player_brew, target_brew, rating)
-        status.update(label=f"Rated: {rating['score']}/100!", state="complete")
-
-    st.session_state.rounds_played += 1
-    st.session_state.total_score += rating["score"]
-    st.session_state.last_result = {
-        "rating": rating,
-        "target": target_brew,
-        "player": player_brew,
-        "verdict": verdict,
-        "hint": sc["hint"],
-    }
-
-# Display Results if Served
-if st.session_state.last_result:
-    res = st.session_state.last_result
-    r = res["rating"]
-    t = res["target"]
-
-    if r["score"] >= 85:
-        st.balloons()
-
-    st.markdown(
-        f"""
-        <div class="score-card">
-            <h3 style="margin-top:0; color:#d49a6a;">Score: {r['score']}/100 &mdash; {r['grade']}</h3>
-            <p style="font-size:14px; color:#cbbeb5;">💡 <em>{res['hint']}</em></p>
-            <hr style="border-color:#38302a;">
-            <p style="margin-bottom:4px;"><strong>🎯 Optimal Protocol Was:</strong></p>
-            <ul style="margin-top:4px;">
-                <li><strong>Ratio:</strong> {t['bean_pct']}% Beans &bull; {t['water_pct']}% Water &bull; {t['milk_pct']}% Milk</li>
-                <li><strong>Roast:</strong> {t['roast']}</li>
-                <li><strong>Process:</strong> {t['method']} ({t['temp']})</li>
-            </ul>
-        </div>
-        <div class="barista-note">{res['verdict']}</div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    if st.button("➡️ Next Customer Order", type="secondary", use_container_width=True):
-        next_round()
-        st.rerun()
+    if st.session_state.last_result:
+        res = st.session_state.last_result
+        r = res["rating"]
+        t = res["target"]
+        st.markdown(
+            f"""
+            <div class="score-banner">
+                <div style="font-size:16px; font-weight:bold; color:#d49a6a;">
+                    {r['score']}/100 &mdash; {r['grade']}
+                </div>
+                <div style="font-size:12px; color:#cbbeb5; margin-top:4px;">
+                    <strong>🎯 Optimal:</strong> {t['bean_pct']}% Beans / {t['water_pct']}% Water / {t['milk_pct']}% Milk &bull; {t['roast']} &bull; {t['method']} ({t['temp']})
+                </div>
+            </div>
+            <div class="barista-note">{res['verdict']}</div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            """
+            <div class="panel-box" style="text-align:center; color:#a89b91; font-size:13px; margin-top:8px;">
+                Adjust the sliders &amp; process on the left, then hit <strong>Serve &amp; Rate Brew</strong> to see your rating here!
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
