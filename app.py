@@ -224,6 +224,21 @@ def load_system_instruction() -> str:
         pass
     return default_prompt
 
+# Load dropdown options from files
+ROAST_OPTIONS = load_lines_file("roasts.txt", [
+    "Light-Medium Arabica (High Clarity)",
+    "Medium-Dark Arabica (Low Jitter)",
+    "High-Caffeine Robusta (Strong Kick)",
+    "Swiss Water Decaf / Half-Caf",
+])
+
+METHOD_OPTIONS = load_lines_file("processes.txt", [
+    "Espresso / Cortado (45s)",
+    "V60 Pour-Over (2.5m)",
+    "French Press (4m)",
+    "Flash-Chilled Cold Brew (30s)",
+])
+
 # --- Coffee Facts Ticker ---
 def render_coffee_facts_ticker():
     facts = load_lines_file("coffee_facts.txt")
@@ -300,20 +315,6 @@ OFFICE_TIMES = [
     ("04:50 PM", 16),
 ]
 
-ROAST_OPTIONS = [
-    "Light-Medium Arabica (High Clarity)",
-    "Medium-Dark Arabica (Low Jitter)",
-    "High-Caffeine Robusta (Strong Kick)",
-    "Swiss Water Decaf / Half-Caf",
-]
-
-METHOD_OPTIONS = [
-    "Espresso / Cortado (45s)",
-    "V60 Pour-Over (2.5m)",
-    "French Press (4m)",
-    "Flash-Chilled Cold Brew (30s)",
-]
-
 def infer_prev_tag(text: str) -> str:
     low = text.lower()
     if any(w in low for w in ("irritat", "under my skin", "annoy", "angry", "stress", "frustrat")):
@@ -360,28 +361,28 @@ def get_optimal_target(scenario: dict) -> dict:
     next_tag = scenario["next_tag"]
     bean_pct = 20
     milk_pct = 20
-    roast = ROAST_OPTIONS[1]
-    method = METHOD_OPTIONS[1]
+    roast = ROAST_OPTIONS[1] if len(ROAST_OPTIONS) > 1 else ROAST_OPTIONS[0]
+    method = METHOD_OPTIONS[1] if len(METHOD_OPTIONS) > 1 else METHOD_OPTIONS[0]
     temp = "Hot"
     if next_tag == "tr_meeting":
         method = METHOD_OPTIONS[0]
-        roast = ROAST_OPTIONS[2]
+        roast = ROAST_OPTIONS[2] if len(ROAST_OPTIONS) > 2 else ROAST_OPTIONS[0]
         bean_pct = 26
         milk_pct = 22
     elif next_tag == "mentee_talk":
-        method = METHOD_OPTIONS[2]
-        roast = ROAST_OPTIONS[1]
+        method = METHOD_OPTIONS[2] if len(METHOD_OPTIONS) > 2 else METHOD_OPTIONS[0]
+        roast = ROAST_OPTIONS[1] if len(ROAST_OPTIONS) > 1 else ROAST_OPTIONS[0]
         bean_pct = 28
         milk_pct = 8
     elif next_tag == "sap_next":
-        method = METHOD_OPTIONS[1]
+        method = METHOD_OPTIONS[1] if len(METHOD_OPTIONS) > 1 else METHOD_OPTIONS[0]
         roast = ROAST_OPTIONS[0]
         bean_pct = 24
         milk_pct = 12
     if prev_tag == "irritated":
         milk_pct = min(40, milk_pct + 12)
         bean_pct = max(12, bean_pct - 4)
-        roast = ROAST_OPTIONS[1]
+        roast = ROAST_OPTIONS[1] if len(ROAST_OPTIONS) > 1 else ROAST_OPTIONS[0]
     elif prev_tag == "excel":
         bean_pct = min(35, bean_pct + 4)
         milk_pct = max(5, milk_pct - 4)
@@ -691,7 +692,6 @@ with col_right:
         r = res["rating"]
         t = res["target"]
 
-        # Clean and format the Gemini verdict for centered display
         raw_verdict = res["verdict"] or ""
         lines = [line.strip() for line in raw_verdict.split("\n") if line.strip()]
         drink_name = ""
@@ -699,7 +699,6 @@ with col_right:
         rest = ""
 
         if lines:
-            # First non-empty line is usually the drink name (often wrapped in **)
             drink_name = lines[0].replace("**", "").replace('"', "").replace("'", "").strip()
             if len(lines) > 1:
                 one_liner = lines[1].replace('"', "").replace("'", "").strip()
