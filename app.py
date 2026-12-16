@@ -244,7 +244,6 @@ def generate_work_update() -> dict:
     raw_prev = random.choice(finished_list)
     raw_next = random.choice(next_list)
 
-    # Support optional {mins} placeholder in custom text lines
     rand_mins = random.randint(20, 40) if "sap" in raw_prev.lower() else random.randint(30, 90)
     prev_text = raw_prev.replace("{mins}", str(rand_mins))
     next_text = raw_next.replace("{mins}", str(random.randint(15, 60)))
@@ -565,9 +564,13 @@ with col_left:
 # COLUMN 2: Compact Brew Controls
 with col_mid:
     st.markdown("**🎛️ Make Coffee**")
-    bean_pct = st.slider("Coffee / Beans (%)", 5, 45, 20, 1)
-    max_milk = 100 - bean_pct - 10
-    milk_pct = st.slider("Milk (%)", 0, max_milk, min(20, max_milk), 1)
+    bean_pct = st.slider("Coffee / Beans (%)", 1, 99, 20, 1)
+    max_milk = 99 - bean_pct
+    if max_milk > 0:
+        milk_pct = st.slider("Milk (%)", 0, max_milk, min(20, max_milk), 1)
+    else:
+        milk_pct = 0
+        st.slider("Milk (%)", 0, 1, 0, 1, disabled=True)
     water_pct = 100 - bean_pct - milk_pct
     st.caption(f"💧 Water: **{water_pct}%** &bull; Total: **100%**")
 
