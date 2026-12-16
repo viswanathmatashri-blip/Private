@@ -134,6 +134,58 @@ if not is_open and not dev_mode:
     )
     st.stop()
 
+# --- Plain-Text File Loaders ---
+BASE_DIR = Path(__file__).parent
+
+DEFAULT_JUST_FINISHED = [
+    "Waiting till coffee time with nothing else to do",
+    "Staring at excel for exactly {mins} minutes",
+    "Irritating TR meeting got over",
+    "Mentoring mentees for 10 mins straight. Now i am tired",
+    "Mentees getting under my skin",
+    "Machining in SAP for last {mins} minutes. I deserve coffee now",
+]
+
+DEFAULT_UP_NEXT = [
+    "TR meeting in 10 mins for 2 hrs straight. I need energy",
+    "Going to give my mentee a piece of my mind. Need coffee to sound tough",
+    "Machining in SAP for next 20 minutes. I shouldn't sleep off",
+]
+
+
+def load_lines_file(filename: str, fallback: list[str]) -> list[str]:
+    file_path = BASE_DIR / filename
+    try:
+        if file_path.exists():
+            lines = [
+                line.strip()
+                for line in file_path.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+            if lines:
+                return lines
+    except Exception:
+        pass
+    return fallback
+
+
+def load_system_instruction() -> str:
+    default_prompt = (
+        "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
+        "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
+        "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
+    )
+    prompt_path = BASE_DIR / "prompt.txt"
+    try:
+        if prompt_path.exists():
+            text = prompt_path.read_text(encoding="utf-8").strip()
+            if text:
+                return text
+    except Exception:
+        pass
+    return default_prompt
+
+
 # --- Dynamic Work Update Generator ---
 OFFICE_TIMES = [
     ("09:15 AM", 9),
@@ -159,36 +211,51 @@ METHOD_OPTIONS = [
 ]
 
 
+def infer_prev_tag(text: str) -> str:
+    low = text.lower()
+    if any(w in low for w in ("irritat", "under my skin", "annoy", "angry", "stress", "frustrat")):
+        return "irritated"
+    if "excel" in low or "spreadsheet" in low:
+        return "excel"
+    if "tired" in low or "exhaust" in low or "sleep" in low:
+        return "tired"
+    if "sap" in low or "machin" in low:
+        return "sap"
+    return "neutral"
+
+
+def infer_next_tag(text: str) -> str:
+    low = text.lower()
+    if "tr" in low or "meeting" in low or "2 hrs" in low:
+        return "tr_meeting"
+    if "mentee" in low or "tough" in low or "piece of my mind" in low:
+        return "mentee_talk"
+    if "sap" in low or "machin" in low or "sleep off" in low:
+        return "sap_next"
+    return "general"
+
+
 def generate_work_update() -> dict:
     time_label, hour = random.choice(OFFICE_TIMES)
-    excel_mins = random.randint(30, 90)
-    sap_mins = random.randint(20, 40)
 
-    just_finished_pool = [
-        ("Waiting till coffee time with nothing else to do", "bored"),
-        (f"Staring at excel for exactly {excel_mins} minutes", "excel"),
-        ("Irritating TR meeting got over", "irritated"),
-        ("Mentoring mentees for 10 mins straight. Now i am tired", "tired"),
-        ("Mentees getting under my skin", "annoyed"),
-        (f"Machining in SAP for last {sap_mins} minutes. I deserve coffee now", "sap"),
-    ]
+    finished_list = load_lines_file("just_finished.txt", DEFAULT_JUST_FINISHED)
+    next_list = load_lines_file("up_next.txt", DEFAULT_UP_NEXT)
 
-    up_next_pool = [
-        ("TR meeting in 10 mins for 2 hrs straight. I need energy", "tr_meeting"),
-        ("Going to give my mentee a piece of my mind. Need coffee to sound tough", "mentee_talk"),
-        ("Machining in SAP for next 20 minutes. I shouldn't sleep off", "sap_next"),
-    ]
+    raw_prev = random.choice(finished_list)
+    raw_next = random.choice(next_list)
 
-    prev_text, prev_tag = random.choice(just_finished_pool)
-    next_text, next_tag = random.choice(up_next_pool)
+    # Support optional {mins} placeholder in custom text lines
+    rand_mins = random.randint(20, 40) if "sap" in raw_prev.lower() else random.randint(30, 90)
+    prev_text = raw_prev.replace("{mins}", str(rand_mins))
+    next_text = raw_next.replace("{mins}", str(random.randint(15, 60)))
 
     return {
         "time": time_label,
         "hour": hour,
         "previous": prev_text,
-        "prev_tag": prev_tag,
+        "prev_tag": infer_prev_tag(prev_text),
         "upcoming": next_text,
-        "next_tag": next_tag,
+        "next_tag": infer_next_tag(next_text),
     }
 
 
@@ -220,7 +287,7 @@ def get_optimal_target(scenario: dict) -> dict:
         bean_pct = 24
         milk_pct = 12
 
-    if prev_tag in ("irritated", "annoyed"):
+    if prev_tag == "irritated":
         milk_pct = min(40, milk_pct + 12)
         bean_pct = max(12, bean_pct - 4)
         roast = ROAST_OPTIONS[1]
@@ -383,24 +450,7 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
     components.html(html_code, height=155)
 
 
-# --- External Prompt Loader & Free-Tier Model Fallback ---
-def load_system_instruction() -> str:
-    default_prompt = (
-        "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
-        "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
-        "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
-    )
-    prompt_path = Path(__file__).parent / "prompt.txt"
-    try:
-        if prompt_path.exists():
-            text = prompt_path.read_text(encoding="utf-8").strip()
-            if text:
-                return text
-    except Exception:
-        pass
-    return default_prompt
-
-
+# --- Free-Tier Model Fallback & Clean Commentary ---
 def get_offline_quip(score: int) -> str:
     if score >= 85:
         return "**The CUNADO Executive Pour:** Smooth, dialed-in, and ready to conquer SAP and TR meetings without a single blink."
@@ -553,7 +603,7 @@ with col_right:
         water_pct,
         milk_pct,
         temp_choice,
-        is_stressed=(sc["prev_tag"] in ("irritated", "annoyed")),
+        is_stressed=(sc["prev_tag"] == "irritated"),
     )
 
     if st.session_state.last_result:
