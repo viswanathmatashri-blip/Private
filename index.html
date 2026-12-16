@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Brew Station</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #1a120e;
+    color: #f6eee6;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .top-bar {
+    background: #241a15;
+    border: 1px solid #4a382c;
+    border-radius: 16px;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .top-bar h1 { font-size: 20px; font-weight: 800; }
+  .subtitle { font-size: 12px; color: #c8b8a8; margin-left: 10px; }
+  .container {
+    display: grid;
+    grid-template-columns: 1.05fr 1.15fr 1.2fr;
+    gap: 16px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .card {
+    background: #241a15;
+    border: 1px solid #4a382c;
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .section-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .badge {
+    background: #3d2e24;
+    color: #f0d0b0;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    float: right;
+  }
+  label { display: block; font-size: 13px; margin: 10px 0 4px; color: #e8d8c8; }
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    -webkit-appearance: none;
+    background: #3d2e24;
+    border-radius: 6px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #d08a5a;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  select, .radio-group {
+    width: 100%;
+    background: #2c211b;
+    border: 1px solid #4a382c;
+    color: #f6eee6;
+    padding: 8px 10px;
+    border-radius: 10px;
+    margin-top: 4px;
+  }
+  .radio-group { display: flex; gap: 16px; padding: 8px 0; }
+  .radio-group label { display: flex; align-items: center; gap: 6px; margin: 0; }
+  button {
+    width: 100%;
+    background: #d08a5a;
+    color: #1a120e;
+    border: none;
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  button:hover { background: #c07a4a; }
+  .caption { font-size: 13px; color: #c8b8a8; margin: 8px 0; }
+  .score-banner {
+    background: #2c211b;
+    border: 1px solid #d08a5a;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .verdict {
+    background: #30241e;
+    border-left: 3px solid #d08a5a;
+    padding: 10px 14px;
+    border-radius: 0 12px 12px 0;
+    font-size: 13px;
+    font-style: italic;
+    margin-top: 10px;
+    line-height: 1.4;
+  }
+  .mug-container { display: flex; justify-content: center; align-items: center; height: 220px; }
+  .mug {
+    position: relative;
+    width: 140px;
+    height: 160px;
+    border: 4px solid #e8d8c8;
+    border-top: none;
+    border-radius: 0 0 24px 24px;
+    overflow: hidden;
+    background: rgba(30,20,15,0.4);
+    display: flex;
+    flex-direction: column-reverse;
+    box-shadow: inset 0 -6px 12px rgba(0,0,0,0.2);
+  }
+  .handle {
+    position: absolute;
+    right: -28px;
+    top: 46px;
+    width: 24px;
+    height: 66px;
+    border: 5px solid #e8d8c8;
+    border-left: none;
+    border-radius: 0 16px 16px 0;
+  }
+  .layer {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    transition: height 0.4s ease;
+  }
+  .bean { background: linear-gradient(180deg, #5a3418, #2c1608); color: #f6eee6; }
+  .milk { background: linear-gradient(180deg, #f8ead8, #ead4bc); color: #3a2210; }
+  .water { background: linear-gradient(180deg, rgba(190,130,85,0.8), rgba(150,95,60,0.85)); color: #fff; }
+  .steam {
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+  }
+  .steam div {
+    width: 6px;
+    height: 20px;
+    background: rgba(255,248,240,0.6);
+    border-radius: 10px;
+    filter: blur(3px);
+    animation: rise 2.5s infinite ease-in-out;
+  }
+  .steam div:nth-child(2) { animation-delay: 0.8s; }
+  .steam div:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes rise {
+    0% { transform: translateY(0); opacity: 0; }
+    40% { opacity: 0.7; }
+    100% { transform: translateY(-30px); opacity: 0; }
+  }
+  .facts { margin-top: 12px; }
+  .facts-bar { height: 3px; background: #3d2e24; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .facts-bar-inner { height: 100%; background: #d08a5a; width: 0%; transition: width 7s linear; }
+  hr { border-color: #4a382c; margin: 10px 0; }
+  .stats { display: flex; justify-content: space-between; font-size: 13px; color: #d4c4b8; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <h1>☕ Daily Brew Station <span class="subtitle">Your daily coffee, your way.</span></h1>
+  </div>
+  <div id="clock" style="color:#d08a5a; font-weight:600; font-size:13px;"></div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="section-title">☕ Today at the Brew Station</div>
+    <div class="badge" id="time-badge">--</div>
+    <p style="margin:8px 0;"><strong>⏪ Just Finished:</strong><br><span id="just-finished"></span></p>
+    <p style="margin:8px 0;"><strong>⏩ Up Next:</strong><br><span id="up-next"></span></p>
+    <hr>
+    <div class="stats">
+      <span>Cups served: <strong id="cups-served">0</strong></span>
+      <span>Avg vibe: <strong id="avg-vibe" style="color:#d08a5a;">0%</strong></span>
+    </div>
+    <button onclick="newScene()" style="margin-top:12px; background:#3d2e24; color:#f6eee6;">🎲 New scene</button>
+
+    <div class="facts" style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:#d08a5a; font-weight:bold;">
+        <span>💡 TODAY'S COFFEE NOTE</span>
+        <span id="fact-count">1 / 0</span>
+      </div>
+      <div id="fact-text" style="font-size:13px; margin-top:6px; min-height:40px; color:#efe6df;"></div>
+      <div class="facts-bar"><div class="facts-bar-inner" id="fact-bar"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">🎛️ Customize Your Brew</div>
+    <label>Coffee / Beans (%)</label>
+    <input type="range" id="bean" min="1" max="90" value="20" oninput="updateBrew()">
+    <div style="text-align:right; font-size:12px; color:#d08a5a;" id="bean-val">20%</div>
+
+    <label>Milk (%)</label>
+    <input type="range" id="milk" min="0" max="80" value="20" oninput="updateBrew()">
+    <div style="text-align:right; font-size:12px; color:#d08a5a;" id="milk-val">20%</div>
+
+    <div class="caption">Adjust the balance for your perfect cup.</div>
+    <div class="caption">💧 Water: <strong id="water-val">60%</strong> • Total: 100%</div>
+
+    <label>Bean Roast</label>
+    <select id="roast">
+      <option>Light-Medium Arabica (High Clarity)</option>
+      <option selected>Medium-Dark Arabica (Low Jitter)</option>
+      <option>High-Caffeine Robusta (Strong Kick)</option>
+      <option>Swiss Water Decaf / Half-Caf</option>
+    </select>
+
+    <label>Process</label>
+    <select id="process">
+      <option>Espresso / Cortado (45s)</option>
+      <option selected>V60 Pour-Over (2.5m)</option>
+      <option>French Press (4m)</option>
+      <option>Flash-Chilled Cold Brew (30s)</option>
+    </select>
+
+    <label>Temp</label>
+    <div class="radio-group">
+      <label><input type="radio" name="temp" value="Hot" checked onchange="updateBrew()"> Hot</label>
+      <label><input type="radio" name="temp" value="Iced" onchange="updateBrew()"> Iced</label>
+    </div>
+
+    <button onclick="rateCoffee()">☕ Brew My Coffee →</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title">✨ Your Brew Preview</div>
+    <div class="mug-container">
+      <div style="position:relative;">
+        <div class="steam" id="steam"><div></div><div></div><div></div></div>
+        <div class="handle"></div>
+        <div class="mug">
+          <div class="layer bean" id="layer-bean" style="height:20%">Beans 20%</div>
+          <div class="layer milk" id="layer-milk" style="height:20%">Milk 20%</div>
+          <div class="layer water" id="layer-water" style="height:60%">Water 60%</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="result" style="display:none;">
+      <div class="score-banner">
+        <div style="font-size:16px; font-weight:bold; color:#d08a5a;" id="score-text"></div>
+        <div style="font-size:12px; color:#d4c4b8; margin-top:4px;" id="optimal-text"></div>
+      </div>
+      <div class="verdict" id="verdict-text"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let JUST_FINISHED = [];
+let UP_NEXT = [];
+let FACTS = [];
+let rounds = 0;
+let totalScore = 0;
+let factIndex = 0;
+let currentScenario = {};
+
+async function loadFile(filename) {
+  try {
+    const res = await fetch(filename);
+    if (!res.ok) return [];
+    const text = await res.text();
+    return text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  } catch (e) {
+    console.warn("Could not load", filename);
+    return [];
+  }
+}
+
+async function initData() {
+  JUST_FINISHED = await loadFile('just_finished.txt');
+  UP_NEXT = await loadFile('up_next.txt');
+  FACTS = await loadFile('coffee_facts.txt');
+
+  // Fallbacks if files are missing
+  if (JUST_FINISHED.length === 0) JUST_FINISHED = ["Staring at excel for exactly {mins} minutes", "Irritating TR meeting got over"];
+  if (UP_NEXT.length === 0) UP_NEXT = ["TR meeting in 10 mins for 2 hrs straight. I need energy"];
+  if (FACTS.length === 0) FACTS = ["Coffee is best enjoyed hot or iced, depending on the mood."];
+
+  generateScenario();
+  cycleFacts();
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function generateScenario() {
+  const times = ["09:15 AM","10:05 AM","11:30 AM","02:15 PM","03:40 PM","04:50 PM"];
+  const t = times[Math.floor(Math.random()*times.length)];
+  const prevRaw = JUST_FINISHED[Math.floor(Math.random()*JUST_FINISHED.length)];
+  const nextRaw = UP_NEXT[Math.floor(Math.random()*UP_NEXT.length)];
+  const mins = Math.floor(Math.random()*50)+20;
+  const prev = prevRaw.replace("{mins}", mins);
+  const next = nextRaw.replace("{mins}", Math.floor(Math.random()*40)+15);
+
+  currentScenario = { time: t, previous: prev, upcoming: next };
+  document.getElementById('time-badge').textContent = t;
+  document.getElementById('just-finished').textContent = prev;
+  document.getElementById('up-next').textContent = next;
+}
+
+function newScene() {
+  generateScenario();
+  document.getElementById('result').style.display = 'none';
+}
+
+function updateBrew() {
+  let bean = parseInt(document.getElementById('bean').value);
+  let milk = parseInt(document.getElementById('milk').value);
+  if (bean + milk > 99) milk = 99 - bean;
+  document.getElementById('milk').value = milk;
+  let water = 100 - bean - milk;
+
+  document.getElementById('bean-val').textContent = bean + '%';
+  document.getElementById('milk-val').textContent = milk + '%';
+  document.getElementById('water-val').textContent = water + '%';
+
+  document.getElementById('layer-bean').style.height = bean + '%';
+  document.getElementById('layer-milk').style.height = milk + '%';
+  document.getElementById('layer-water').style.height = water + '%';
+  document.getElementById('layer-bean').textContent = bean >= 12 ? `Beans ${bean}%` : '';
+  document.getElementById('layer-milk').textContent = milk >= 12 ? `Milk ${milk}%` : '';
+  document.getElementById('layer-water').textContent = water >= 12 ? `Water ${water}%` : '';
+
+  const temp = document.querySelector('input[name="temp"]:checked').value;
+  document.getElementById('steam').style.display = temp === 'Hot' ? 'flex' : 'none';
+}
+
+function rateCoffee() {
+  const bean = parseInt(document.getElementById('bean').value);
+  const milk = parseInt(document.getElementById('milk').value);
+  const water = 100 - bean - milk;
+  const roast = document.getElementById('roast').value;
+  const process = document.getElementById('process').value;
+  const temp = document.querySelector('input[name="temp"]:checked').value;
+
+  let targetBean = 20, targetMilk = 20, targetRoast = "Medium-Dark Arabica (Low Jitter)", targetProcess = "V60 Pour-Over (2.5m)", targetTemp = "Hot";
+  if (currentScenario.upcoming.toLowerCase().includes("tr") || currentScenario.upcoming.toLowerCase().includes("meeting")) {
+    targetBean = 26; targetMilk = 22; targetRoast = "High-Caffeine Robusta (Strong Kick)"; targetProcess = "Espresso / Cortado (45s)";
+  } else if (currentScenario.upcoming.toLowerCase().includes("mentee")) {
+    targetBean = 28; targetMilk = 8; targetProcess = "French Press (4m)";
+  }
+
+  let score = 100;
+  score -= Math.abs(bean - targetBean) * 1.4;
+  score -= Math.abs(milk - targetMilk) * 1.0;
+  score -= Math.abs(water - (100 - targetBean - targetMilk)) * 0.6;
+  if (roast !== targetRoast) score -= 12;
+  if (process !== targetProcess) score -= 10;
+  if (temp !== targetTemp) score -= 10;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  let grade = score >= 90 ? "S — Master Barista 🏆" : score >= 78 ? "A — Dialed In ✨" : score >= 62 ? "B — Drinkable 👍" : score >= 45 ? "C — Questionable 😬" : "F — HR Incident 💀";
+
+  rounds++;
+  totalScore += score;
+  document.getElementById('cups-served').textContent = rounds;
+  document.getElementById('avg-vibe').textContent = Math.round(totalScore / rounds) + '%';
+
+  document.getElementById('score-text').textContent = `${score}/100 — ${grade}`;
+  document.getElementById('optimal-text').innerHTML = `<strong>🎯 Optimal:</strong> ${targetBean}% Beans / ${100-targetBean-targetMilk}% Water / ${targetMilk}% Milk • ${targetRoast} • ${targetProcess} (${targetTemp})`;
+  document.getElementById('verdict-text').textContent = score >= 80 
+    ? "**The CUNADO Executive Pour:** Smooth and dialed-in. Ready for whatever comes next."
+    : score >= 55
+    ? "**The Desk-Survival Mug:** Not perfect, but it'll keep you going."
+    : "**The HR Escalation Roast:** Bold choice. May cause unexpected side effects.";
+
+  document.getElementById('result').style.display = 'block';
+}
+
+function cycleFacts() {
+  if (FACTS.length === 0) return;
+  document.getElementById('fact-text').textContent = FACTS[factIndex];
+  document.getElementById('fact-count').textContent = (factIndex + 1) + " / " + FACTS.length;
+  const bar = document.getElementById('fact-bar');
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  setTimeout(() => {
+    bar.style.transition = 'width 7s linear';
+    bar.style.width = '100%';
+  }, 50);
+  factIndex = (factIndex + 1) % FACTS.length;
+}
+
+setInterval(cycleFacts, 7000);
+updateBrew();
+initData();
+</script>
+</body>
+</html>
