@@ -1,4 +1,4 @@
-import datetime
+import random
 import time
 import streamlit as st
 import streamlit.components.v1 as components
@@ -7,7 +7,7 @@ from google.genai import types
 
 # --- Page Config ---
 st.set_page_config(
-    page_title="Barista Protocol | Office Coffee Engine",
+    page_title="Caffeine Protocol | Office Barista Game",
     page_icon="☕",
     layout="centered",
 )
@@ -20,12 +20,19 @@ st.markdown(
         background-color: #12100e;
         color: #f3ece7;
     }
-    .recipe-card {
+    .scenario-box {
+        background: linear-gradient(135deg, #231d19 0%, #191512 100%);
+        border: 1px solid #4a3d33;
+        border-radius: 14px;
+        padding: 18px 20px;
+        margin-bottom: 18px;
+    }
+    .score-card {
         background-color: #1e1a17;
         border: 1px solid #38302a;
         border-radius: 12px;
         padding: 18px;
-        margin-top: 10px;
+        margin-top: 12px;
     }
     .barista-note {
         background-color: #26201c;
@@ -40,88 +47,119 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# --- Scenario Pool ---
+SCENARIOS = [
+    {
+        "time": "08:45 AM",
+        "hour": 8,
+        "previous": "Stuck in Morning Traffic (Groggy)",
+        "upcoming": "Deep Coding / Analytical Sprint",
+        "hint": "Early morning brain fog needs high clarity, strong coffee ratio, and minimal heavy milk.",
+    },
+    {
+        "time": "10:05 AM",
+        "hour": 10,
+        "previous": "Irritating / Stressful Budget Meeting",
+        "upcoming": "Precision Machining / Hands-On Work",
+        "hint": "Needs a fast brew, zero hand-shaking jitters, and warm milk to calm post-meeting stress.",
+    },
+    {
+        "time": "01:30 PM",
+        "hour": 13,
+        "previous": "Heavy Carb Lunch (Post-Lunch Slump)",
+        "upcoming": "Long Client / Strategy Meeting (2 hrs)",
+        "hint": "Needs steady, slow-release caffeine and balanced milk so energy doesn't crash mid-pitch.",
+    },
+    {
+        "time": "03:45 PM",
+        "hour": 15,
+        "previous": "Heavy Physical / Shop Floor Inspection",
+        "upcoming": "Wrapping Up Reports & Commute Home",
+        "hint": "Late afternoon + physical heat calls for hydration, lighter caffeine, and a chilled drink.",
+    },
+    {
+        "time": "11:15 AM",
+        "hour": 11,
+        "previous": "Staring at Spreadsheets for 3 Hours",
+        "upcoming": "1-on-1 Performance Review",
+        "hint": "Needs a smooth mental reset without making them overly wired or anxious.",
+    },
+    {
+        "time": "05:20 PM",
+        "hour": 17,
+        "previous": "Urgent Server Outage Fire-Drill",
+        "upcoming": "Heading Home for Dinner & Sleep",
+        "hint": "High adrenaline already—too much caffeine now will wreck their sleep tonight!",
+    },
+]
 
-# --- 1. Coffee Chemistry & Logic Engine ---
-def calculate_brew(current_time: datetime.time, upcoming: str, previous: str) -> dict:
-    hour = current_time.hour
+ROAST_OPTIONS = [
+    "Light-Medium Arabica (Bright & High Clarity)",
+    "Medium-Dark Arabica (Smooth & Low Jitter)",
+    "High-Caffeine Robusta Blend (Strong Kick)",
+    "Swiss Water Decaf / Half-Caf (Zero Jitters)",
+]
 
-    # Base ratios
+METHOD_OPTIONS = [
+    "Espresso / Cortado (Fast 45s)",
+    "V60 Pour-Over (Clean 2.5m)",
+    "French Press (Rich 4m)",
+    "Flash-Chilled Cold Brew (30s)",
+]
+
+
+# --- 1. Target Chemistry Engine ---
+def get_optimal_target(scenario: dict) -> dict:
+    hour = scenario["hour"]
+    prev = scenario["previous"]
+    nxt = scenario["upcoming"]
+
     bean_pct = 20
-    water_pct = 60
     milk_pct = 20
-    roast = "Medium Arabica"
-    method = "Pour-Over (3 min)"
+    roast = ROAST_OPTIONS[1]
+    method = METHOD_OPTIONS[1]
     temp = "Hot"
-    additives = "None"
 
-    # Rule 1: Time of Day adjustments
+    # Time rules
     if hour < 10:
         bean_pct += 10
-        water_pct -= 5
-        milk_pct -= 5
-        roast = "Light-Medium Arabica (High Clarity)"
-    elif 14 <= hour < 17:
-        bean_pct -= 5
-        water_pct += 5
-        roast = "Medium-Dark Arabica (Smooth)"
+        milk_pct -= 10
+        roast = ROAST_OPTIONS[0]
     elif hour >= 17:
         bean_pct = 10
-        water_pct = 65
         milk_pct = 25
-        roast = "Swiss Water Decaf / Half-Caf"
+        roast = ROAST_OPTIONS[3]
 
-    # Rule 2: Upcoming Schedule adjustments
-    if upcoming == "Precision Machining / Hands-On Work":
-        # Needs fast prep, zero hand jitters, steady hydration
-        method = "Espresso Cortado Splash (45 sec)"
-        roast = "100% Medium-Dark Arabica (Low Jitter)"
-        bean_pct = min(bean_pct, 18)
-        water_pct = 67
-        milk_pct = 15
-    elif upcoming == "Long Client / Strategy Meeting (1.5+ hrs)":
-        # Needs slow-release energy and low acidity
-        method = "French Press (4 min)"
+    # Upcoming rules
+    if "Machining" in nxt:
+        method = METHOD_OPTIONS[0]
+        roast = ROAST_OPTIONS[1]
+        bean_pct = 16
+        milk_pct = 18
+    elif "Long Client" in nxt:
+        method = METHOD_OPTIONS[2]
         bean_pct = 22
         milk_pct = 28
-        water_pct = 50
-    elif upcoming == "Deep Coding / Analytical Sprint":
-        # Clean focus, fast absorption
-        method = "V60 Pour-Over (2.5 min)"
-        bean_pct = 25
-        milk_pct = 5
-        water_pct = 70
-    elif upcoming == "Wrapping Up / Commute Home":
+    elif "Coding" in nxt:
+        method = METHOD_OPTIONS[1]
+        bean_pct = 28
+        milk_pct = 8
+    elif "Wrapping Up" in nxt:
         temp = "Iced"
-        method = "Flash-Chilled Cold Brew (30 sec)"
-        bean_pct = 12
-        water_pct = 68
+        method = METHOD_OPTIONS[3]
+        bean_pct = 14
         milk_pct = 20
 
-    # Rule 3: Previous Activity (Mood / Cortisol) adjustments
-    if previous == "Irritating / Stressful Meeting":
-        # Buffer acidity and soothe cortisol with warm milk & cinnamon
-        milk_pct = min(45, milk_pct + 15)
-        water_pct = max(35, water_pct - 10)
-        bean_pct = max(10, bean_pct - 5)
-        additives = "Pinch of Ceylon Cinnamon + 1 tsp Raw Honey"
-    elif previous == "Heavy Physical / Floor Work":
-        # Rehydrate first
-        water_pct = min(75, water_pct + 15)
+    # Previous rules
+    if "Irritating" in prev or "Outage" in prev:
+        milk_pct = min(40, milk_pct + 12)
+        bean_pct = max(10, bean_pct - 4)
+    elif "Physical" in prev:
+        temp = "Iced"
         milk_pct = max(10, milk_pct - 10)
-        bean_pct = max(12, bean_pct - 5)
-        temp = "Iced" if hour >= 12 else "Warm"
-        additives = "Tiny pinch of sea salt (electrolytes)"
-    elif previous == "Staring at Spreadsheets (Brain Fog)":
-        bean_pct = min(35, bean_pct + 8)
-        water_pct = max(45, water_pct - 8)
-        additives = "Hint of dark cocoa powder"
+        bean_pct = max(12, bean_pct - 4)
 
-    # Normalize to exact 100%
-    total = bean_pct + water_pct + milk_pct
-    bean_pct = round((bean_pct / total) * 100)
-    milk_pct = round((milk_pct / total) * 100)
     water_pct = 100 - bean_pct - milk_pct
-
     return {
         "bean_pct": bean_pct,
         "water_pct": water_pct,
@@ -129,24 +167,55 @@ def calculate_brew(current_time: datetime.time, upcoming: str, previous: str) ->
         "roast": roast,
         "method": method,
         "temp": temp,
-        "additives": additives,
     }
 
 
-# --- 2. Dynamic HTML/CSS Animated Coffee Mug ---
-def render_animated_mug(recipe: dict, is_stressed: bool):
-    bean_h = recipe["bean_pct"]
-    water_h = recipe["water_pct"]
-    milk_h = recipe["milk_pct"]
-    is_iced = recipe["temp"] == "Iced"
+# --- 2. Grading Engine ---
+def rate_player_brew(player: dict, target: dict) -> dict:
+    score = 100
 
-    # Visual effects based on conditions
+    # Penalize ratio differences
+    bean_diff = abs(player["bean_pct"] - target["bean_pct"])
+    milk_diff = abs(player["milk_pct"] - target["milk_pct"])
+    water_diff = abs(player["water_pct"] - target["water_pct"])
+
+    score -= bean_diff * 1.4
+    score -= milk_diff * 1.0
+    score -= water_diff * 0.6
+
+    # Penalize wrong roast, method, or temperature
+    if player["roast"] != target["roast"]:
+        score -= 12
+    if player["method"] != target["method"]:
+        score -= 10
+    if player["temp"] != target["temp"]:
+        score -= 10
+
+    final_score = max(0, min(100, round(score)))
+
+    if final_score >= 90:
+        grade = "S — Master Barista 🏆"
+    elif final_score >= 78:
+        grade = "A — Dialed In ✨"
+    elif final_score >= 62:
+        grade = "B — Drinkable 👍"
+    elif final_score >= 45:
+        grade = "C — Questionable Mix 😬"
+    else:
+        grade = "F — HR Incident 💀"
+
+    return {"score": final_score, "grade": grade}
+
+
+# --- 3. Dynamic HTML/CSS Animated Coffee Mug ---
+def render_animated_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_stressed: bool):
+    is_iced = temp == "Iced"
     shake_css = "animation: jitter 0.4s ease-in-out 4;" if is_stressed else ""
     steam_display = "none" if is_iced else "flex"
     ice_display = "block" if is_iced else "none"
 
     html_code = f"""
-    <div style="display:flex; justify-content:center; align-items:center; padding: 20px 0; font-family: sans-serif;">
+    <div style="display:flex; justify-content:center; align-items:center; padding: 10px 0; font-family: sans-serif;">
       <style>
         @keyframes rise {{
           0% {{ transform: translateY(0) scaleX(1); opacity: 0; }}
@@ -158,9 +227,6 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
           25% {{ transform: rotate(-2.5deg); }}
           75% {{ transform: rotate(2.5deg); }}
         }}
-        @keyframes fillUp {{
-          from {{ height: 0%; }}
-        }}
         .mug-wrapper {{
           position: relative;
           display: flex;
@@ -171,12 +237,12 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
         .steam-box {{
           display: {steam_display};
           gap: 12px;
-          height: 35px;
+          height: 32px;
           margin-bottom: 4px;
         }}
         .steam {{
           width: 6px;
-          height: 24px;
+          height: 22px;
           background: rgba(255, 255, 255, 0.45);
           border-radius: 10px;
           filter: blur(3px);
@@ -186,8 +252,8 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
         .steam:nth-child(3) {{ animation-delay: 1.2s; }}
         .mug {{
           position: relative;
-          width: 130px;
-          height: 160px;
+          width: 125px;
+          height: 155px;
           border: 4px solid #d7ccc8;
           border-top: none;
           border-radius: 0 0 24px 24px;
@@ -199,10 +265,10 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
         }}
         .handle {{
           position: absolute;
-          right: -32px;
-          top: 55px;
-          width: 26px;
-          height: 75px;
+          right: -30px;
+          top: 52px;
+          width: 24px;
+          height: 70px;
           border: 5px solid #d7ccc8;
           border-left: none;
           border-radius: 0 20px 20px 0;
@@ -214,8 +280,7 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
           justify-content: center;
           font-size: 11px;
           font-weight: bold;
-          transition: height 0.8s ease;
-          animation: fillUp 0.9s ease-out;
+          transition: height 0.4s ease;
         }}
         .bean-layer {{
           height: {bean_h}%;
@@ -235,10 +300,10 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
         .ice {{
           display: {ice_display};
           position: absolute;
-          top: 14px;
-          left: 22px;
-          width: 26px;
-          height: 26px;
+          top: 12px;
+          left: 20px;
+          width: 24px;
+          height: 24px;
           background: rgba(220, 245, 255, 0.55);
           border: 1px solid rgba(255,255,255,0.8);
           border-radius: 5px;
@@ -247,10 +312,10 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
         .ice2 {{
           display: {ice_display};
           position: absolute;
-          top: 20px;
-          right: 25px;
-          width: 24px;
-          height: 24px;
+          top: 18px;
+          right: 22px;
+          width: 22px;
+          height: 22px;
           background: rgba(220, 245, 255, 0.5);
           border: 1px solid rgba(255,255,255,0.8);
           border-radius: 5px;
@@ -268,123 +333,39 @@ def render_animated_mug(recipe: dict, is_stressed: bool):
         <div class="mug">
           <div class="ice"></div>
           <div class="ice2"></div>
-          <div class="layer bean-layer">Beans {bean_h}%</div>
-          <div class="layer milk-layer">Milk {milk_h}%</div>
-          <div class="layer water-layer">Water {water_h}%</div>
+          <div class="layer bean-layer">{f"Beans {bean_h}%" if bean_h >= 10 else ""}</div>
+          <div class="layer milk-layer">{f"Milk {milk_h}%" if milk_h >= 10 else ""}</div>
+          <div class="layer water-layer">{f"Water {water_h}%" if water_h >= 10 else ""}</div>
         </div>
       </div>
     </div>
     """
-    components.html(html_code, height=240)
+    components.html(html_code, height=225)
 
 
-# --- 3. Gemini API Teasing Barista Commentary ---
-def get_barista_commentary(current_time: str, upcoming: str, previous: str, recipe: dict) -> str:
+# --- 4. Gemini API Judge & Teasing Barista ---
+def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict) -> str:
     api_key = st.secrets.get("GEMINI_API_KEY", None)
     if not api_key:
         return (
-            "**The 'No-API-Key' Cortado:** Add your `GEMINI_API_KEY` in Streamlit Secrets "
-            "to unlock live, teasing barista commentary for this exact schedule!"
+            f"**Score: {rating['score']}/100 ({rating['grade']})** — "
+            "Add your `GEMINI_API_KEY` in Streamlit Secrets to unlock live barista judging and drink naming!"
         )
 
     client = genai.Client(api_key=api_key)
     prompt = f"""
-    Current Time: {current_time}
-    Previous Activity: {previous}
-    Upcoming Schedule: {upcoming}
-    Calculated Recipe:
-    - Beans: {recipe['bean_pct']}% ({recipe['roast']})
-    - Water: {recipe['water_pct']}%
-    - Milk: {recipe['milk_pct']}%
-    - Method: {recipe['method']} ({recipe['temp']})
-    - Additives: {recipe['additives']}
-    """
+    Scenario Given to Player:
+    - Current Time: {scenario['time']}
+    - Just Finished: {scenario['previous']}
+    - Up Next: {scenario['upcoming']}
 
-    try:
-        response = client.models.generate_content(
-            model="gemini-3-flash-preview",
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=(
-                    "You are a witty, playfully teasing office barista. Do NOT use any personal names. "
-                    "Given the user's current time, previous activity, upcoming schedule, and exact coffee recipe, "
-                    "invent a funny custom drink name in bold, playfully roast their workday situation in 3-4 short sentences, "
-                    "and explain why this exact bean/water/milk ratio will get them through their next task."
-                ),
-                temperature=0.85,
-            ),
-        )
-        return response.text
-    except Exception as e:
-        return f"Espresso machine hiccuped (`{e}`), but your ratios above are dialed in and ready!"
+    Player's Brew Choice:
+    - Beans: {player['bean_pct']}% ({player['roast']})
+    - Water: {player['water_pct']}%
+    - Milk: {player['milk_pct']}%
+    - Method: {player['method']} ({player['temp']})
 
-
-# --- 4. Main UI Layout ---
-st.title("☕ Barista Protocol")
-st.caption("Dial in your workday context to brew the optimal bean, water, and milk ratio.")
-
-col1, col2 = st.columns(2)
-with col1:
-    selected_time = st.time_input("1. Current Time", value=datetime.time(10, 5))
-with col2:
-    previous_activity = st.selectbox(
-        "2. Just Finished...",
-        [
-            "Irritating / Stressful Meeting",
-            "Staring at Spreadsheets (Brain Fog)",
-            "Heavy Physical / Floor Work",
-            "Just Arrived / Fresh Start",
-        ],
-    )
-
-upcoming_schedule = st.selectbox(
-    "3. Up Next on Schedule...",
-    [
-        "Precision Machining / Hands-On Work",
-        "Long Client / Strategy Meeting (1.5+ hrs)",
-        "Deep Coding / Analytical Sprint",
-        "Wrapping Up / Commute Home",
-    ],
-)
-
-if st.button("Brew Optimal Coffee", type="primary", use_container_width=True):
-    with st.status("Calibrating brew parameters...", expanded=False) as status:
-        recipe = calculate_brew(selected_time, upcoming_schedule, previous_activity)
-        st.write(f"Selected **{recipe['roast']}**...")
-        time.sleep(0.5)
-        st.write(f"Balancing **{recipe['bean_pct']}% Beans / {recipe['water_pct']}% Water / {recipe['milk_pct']}% Milk**...")
-        time.sleep(0.5)
-        commentary = get_barista_commentary(
-            selected_time.strftime("%I:%M %p"),
-            upcoming_schedule,
-            previous_activity,
-            recipe,
-        )
-        status.update(label="Order Up! ☕", state="complete")
-
-    # Render Animated Mug
-    render_animated_mug(
-        recipe, is_stressed=(previous_activity == "Irritating / Stressful Meeting")
-    )
-
-    # Render Specs Card
-    st.markdown(
-        f"""
-        <div class="recipe-card">
-            <h4 style="margin-top:0;">🧪 Exact Brew Formula</h4>
-            <ul>
-                <li><strong>Process:</strong> {recipe['method']} ({recipe['temp']})</li>
-                <li><strong>Bean Profile:</strong> {recipe['roast']}</li>
-                <li><strong>Ratio Split:</strong> {recipe['bean_pct']}% Beans &bull; {recipe['water_pct']}% Water &bull; {recipe['milk_pct']}% Milk</li>
-                <li><strong>Finishing Touch:</strong> {recipe['additives']}</li>
-            </ul>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Render Gemini Commentary
-    st.markdown(
-        f'<div class="barista-note">{commentary}</div>',
-        unsafe_allow_html=True,
-    )
+    Ideal Target Brew:
+    - Beans: {target['bean_pct']}% ({target['roast']})
+    - Water: {target['water_pct']}%
+    - Milk: {target['milk_pct
