@@ -202,19 +202,16 @@ def get_optimal_target(scenario: dict) -> dict:
 
     # Base adjustments from Up Next
     if next_tag == "tr_meeting":
-        # 2-hr TR meeting in 10 mins -> fast prep + sustained slow-release energy
         method = METHOD_OPTIONS[0]  # Fast 45s prep since meeting is in 10 mins
         roast = ROAST_OPTIONS[2]   # Strong kick for 2 hrs
         bean_pct = 26
         milk_pct = 22
     elif next_tag == "mentee_talk":
-        # Sound tough without losing cool -> bold, low milk, dark roast
         method = METHOD_OPTIONS[2]  # French Press bold body
         roast = ROAST_OPTIONS[1]   # Smooth & controlled (no jittery voice)
         bean_pct = 28
         milk_pct = 8
     elif next_tag == "sap_next":
-        # Stay awake in SAP without fat-fingering entries -> crisp clarity & hydration
         method = METHOD_OPTIONS[1]  # Clean V60 clarity
         roast = ROAST_OPTIONS[0]   # High clarity Arabica
         bean_pct = 24
@@ -222,19 +219,15 @@ def get_optimal_target(scenario: dict) -> dict:
 
     # Modifiers from Just Finished
     if prev_tag in ("irritated", "annoyed"):
-        # High blood pressure from TR meeting or mentees -> add soothing milk
         milk_pct = min(40, milk_pct + 12)
         bean_pct = max(12, bean_pct - 4)
         roast = ROAST_OPTIONS[1]  # Low jitter so they don't snap
     elif prev_tag == "excel":
-        # Screen fatigue -> boost clarity & slight caffeine bump
         bean_pct = min(35, bean_pct + 4)
         milk_pct = max(5, milk_pct - 4)
     elif prev_tag == "tired":
-        # Mentee fatigue -> bump beans slightly
         bean_pct = min(35, bean_pct + 4)
     elif prev_tag == "sap":
-        # Earned reward after SAP -> balanced comfort
         milk_pct = min(35, milk_pct + 5)
 
     # Afternoon temperature tweak
@@ -420,9 +413,10 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
         return f"Machine hiccup (`{e}`), score: **{rating['score']}/100**."
 
 
-# --- Session State ---
-if "scenario" not in st.session_state:
+# --- Session State (with auto-reset if schema changes) ---
+if "scenario" not in st.session_state or "prev_tag" not in st.session_state.scenario:
     st.session_state.scenario = generate_work_update()
+    st.session_state.last_result = None
 if "rounds_played" not in st.session_state:
     st.session_state.rounds_played = 0
 if "total_score" not in st.session_state:
