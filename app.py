@@ -113,15 +113,14 @@ st.markdown(
 # --- Office Closed Gate ---
 if not is_open:
     st.markdown(
-        f"""
+        """
         <div class="closed-box">
             <div style="font-size:48px; margin-bottom:10px;">🔒☕</div>
             <h2 style="color:#ff8a75; margin:0 0 10px 0;">
                 CUNADO office is closed. No coffee for you till the next working day!!
             </h2>
             <p style="color:#cbbeb5; font-size:15px; margin:0;">
-                Operating Hours: <strong>Monday – Friday, 08:00 AM to 06:00 PM IST</strong><br>
-                Current IST Time: <strong>{ist_str}</strong>
+                CUNADO coffee hours : <strong>Monday – Friday, 08:00 AM to 06:00 PM</strong>
             </p>
         </div>
         """,
