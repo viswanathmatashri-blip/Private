@@ -15,7 +15,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# --- Compact Single-Screen CSS ---
+# --- Compact Single-Screen CSS (Warmer, friendlier palette) ---
 st.markdown(
     """
     <style>
@@ -28,8 +28,8 @@ st.markdown(
         max-width: 1400px;
     }
     .stApp {
-        background-color: #12100e;
-        color: #f3ece7;
+        background-color: #1a120e;
+        color: #f5efe8;
     }
     div[data-testid="stVerticalBlock"] > div {
         gap: 0.45rem !important;
@@ -38,47 +38,48 @@ st.markdown(
         display: flex;
         justify-content: space-between;
         align-items: center;
-        background: #1b1714;
-        border: 1px solid #38302a;
-        border-radius: 10px;
+        background: #221814;
+        border: 1px solid #4a3c32;
+        border-radius: 12px;
         padding: 8px 16px;
         margin-bottom: 6px;
     }
     .panel-box {
-        background: #1a1613;
-        border: 1px solid #38302a;
-        border-radius: 12px;
+        background: #221814;
+        border: 1px solid #4a3c32;
+        border-radius: 14px;
         padding: 12px 14px;
         height: 100%;
     }
     .ticket-badge {
-        background: #332922;
-        color: #f5cba7;
+        background: #3a2e26;
+        color: #f0d5b8;
         padding: 2px 8px;
         border-radius: 12px;
         font-size: 12px;
         font-weight: bold;
     }
     .score-banner {
-        background: #241e19;
-        border: 1px solid #d49a6a;
-        border-radius: 10px;
+        background: #2a211c;
+        border: 1px solid #c49a6c;
+        border-radius: 12px;
         padding: 10px 12px;
         margin-top: 6px;
     }
     .barista-note {
-        background: #26201c;
-        border-left: 3px solid #d49a6a;
+        background: #2e241e;
+        border-left: 3px solid #c49a6c;
         padding: 8px 12px;
-        border-radius: 0 8px 8px 0;
+        border-radius: 0 10px 10px 0;
         font-size: 13px;
         line-height: 1.35;
         font-style: italic;
         margin-top: 8px;
+        color: #f5efe8;
     }
     .closed-box {
-        background: linear-gradient(135deg, #241916 0%, #171210 100%);
-        border: 2px solid #8c3b2b;
+        background: linear-gradient(135deg, #2a1f1a 0%, #1a120e 100%);
+        border: 2px solid #a85a48;
         border-radius: 16px;
         padding: 50px 30px;
         text-align: center;
@@ -103,10 +104,10 @@ with head_col:
         f"""
         <div class="top-bar">
             <div style="display:flex; align-items:center; gap:10px;">
-                <span style="font-size:22px; font-weight:800; color:#f3ece7;">☕ Caffeine Protocol</span>
-                <span style="font-size:12px; color:#a89b91;">| CUNADO Office Edition</span>
+                <span style="font-size:22px; font-weight:800; color:#f5efe8;">☕ Daily Brew Station</span>
+                <span style="font-size:12px; color:#c4b5a8;">| for you</span>
             </div>
-            <div style="font-size:13px; font-weight:600; color:#d49a6a;">
+            <div style="font-size:13px; font-weight:600; color:#c49a6c;">
                 🇮🇳 {ist_str}
             </div>
         </div>
@@ -123,11 +124,11 @@ if not is_open and not dev_mode:
         """
         <div class="closed-box">
             <div style="font-size:48px; margin-bottom:10px;">🔒☕</div>
-            <h2 style="color:#ff8a75; margin:0 0 10px 0;">
-                CUNADO office is closed. No coffee for you till the next working day!!
+            <h2 style="color:#e8b4a4; margin:0 0 10px 0;">
+                Coffee corner is closed for now.
             </h2>
-            <p style="color:#cbbeb5; font-size:15px; margin:0;">
-                CUNADO coffee hours : <strong>Monday – Friday, 08:00 AM to 06:00 PM</strong>
+            <p style="color:#d4c4b8; font-size:15px; margin:0;">
+                Open hours: <strong>Monday – Friday, 08:00 AM to 06:00 PM</strong>
             </p>
         </div>
         """,
@@ -199,31 +200,31 @@ def render_coffee_facts_ticker():
 
     html_code = f"""
     <div style="
-        background: #1a1613;
-        border: 1px solid #38302a;
-        border-radius: 12px;
+        background: #221814;
+        border: 1px solid #4a3c32;
+        border-radius: 14px;
         padding: 12px 14px;
         font-family: 'Source Sans Pro', sans-serif;
-        color: #f3ece7;
+        color: #f5efe8;
         box-sizing: border-box;
     ">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span style="font-size:12px; color:#d49a6a; font-weight:bold; letter-spacing:0.8px;">
-          💡 COFFEE FACTS
+        <span style="font-size:12px; color:#c49a6c; font-weight:bold; letter-spacing:0.8px;">
+          💡 TODAY'S COFFEE NOTE
         </span>
-        <span id="fact-counter" style="font-size:11px; color:#a89b91;">1 / {len(shuffled_facts)}</span>
+        <span id="fact-counter" style="font-size:11px; color:#c4b5a8;">1 / {len(shuffled_facts)}</span>
       </div>
       <div id="fact-text" style="
           font-size: 13px;
           line-height: 1.4;
-          color: #e6dcd5;
+          color: #efe6df;
           min-height: 54px;
           transition: opacity 0.4s ease;
       ">
         {shuffled_facts[0]}
       </div>
-      <div style="width:100%; height:3px; background:#2b241f; border-radius:2px; margin-top:8px; overflow:hidden;">
-        <div id="fact-bar" style="width:0%; height:100%; background:#d49a6a; transition: width 7s linear;"></div>
+      <div style="width:100%; height:3px; background:#3a2e26; border-radius:2px; margin-top:8px; overflow:hidden;">
+        <div id="fact-bar" style="width:0%; height:100%; background:#c49a6c; transition: width 7s linear;"></div>
       </div>
     </div>
 
@@ -447,7 +448,7 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
         .steam {{
           width: 5px;
           height: 16px;
-          background: rgba(255, 255, 255, 0.45);
+          background: rgba(255, 250, 245, 0.5);
           border-radius: 10px;
           filter: blur(2.5px);
           animation: rise 2s infinite ease-in-out;
@@ -458,11 +459,11 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
           position: relative;
           width: 105px;
           height: 120px;
-          border: 3px solid #d7ccc8;
+          border: 3px solid #e0d0c0;
           border-top: none;
           border-radius: 0 0 18px 18px;
           overflow: hidden;
-          background: rgba(255, 255, 255, 0.05);
+          background: rgba(255, 255, 255, 0.06);
           display: flex;
           flex-direction: column-reverse;
         }}
@@ -472,7 +473,7 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
           top: 38px;
           width: 18px;
           height: 54px;
-          border: 4px solid #d7ccc8;
+          border: 4px solid #e0d0c0;
           border-left: none;
           border-radius: 0 14px 14px 0;
         }}
@@ -485,9 +486,9 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
           font-weight: bold;
           transition: height 0.35s ease;
         }}
-        .bean-layer {{ height: {bean_h}%; background: #2c1608; color: #f3ece7; }}
-        .milk-layer {{ height: {milk_h}%; background: #e8d8c8; color: #2c1608; }}
-        .water-layer {{ height: {water_h}%; background: rgba(141, 91, 56, 0.65); color: #ffffff; }}
+        .bean-layer {{ height: {bean_h}%; background: #3a2210; color: #f5efe8; }}
+        .milk-layer {{ height: {milk_h}%; background: #f0e0d0; color: #3a2210; }}
+        .water-layer {{ height: {water_h}%; background: rgba(160, 100, 60, 0.7); color: #ffffff; }}
         .ice {{
           display: {ice_display};
           position: absolute;
@@ -616,21 +617,21 @@ with col_left:
         f"""
         <div class="panel-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <span style="font-size:12px; color:#d49a6a; font-weight:bold; letter-spacing:0.8px;">📋 WORK UPDATE</span>
+                <span style="font-size:12px; color:#c49a6c; font-weight:bold; letter-spacing:0.8px;">📋 TODAY'S SCENE</span>
                 <span class="ticket-badge">🕒 {sc['time']}</span>
             </div>
             <p style="margin:6px 0; font-size:14px;"><strong>⏪ Just Finished:</strong><br>{sc['previous']}</p>
             <p style="margin:8px 0 4px 0; font-size:14px;"><strong>⏩ Up Next:</strong><br>{sc['upcoming']}</p>
-            <hr style="border-color:#38302a; margin:10px 0;">
-            <div style="display:flex; justify-content:space-between; font-size:13px; color:#cbbeb5;">
-                <span>Served: <strong>{st.session_state.rounds_played}</strong></span>
-                <span>Avg Rating: <strong style="color:#d49a6a;">{avg_score}%</strong></span>
+            <hr style="border-color:#4a3c32; margin:10px 0;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; color:#d4c4b8;">
+                <span>Cups served: <strong>{st.session_state.rounds_played}</strong></span>
+                <span>Avg vibe: <strong style="color:#c49a6c;">{avg_score}%</strong></span>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    if st.button("🎲 New Work Update", use_container_width=True):
+    if st.button("🎲 New scene", use_container_width=True):
         next_round()
         st.rerun()
 
@@ -638,7 +639,7 @@ with col_left:
 
 # COLUMN 2: Compact Brew Controls
 with col_mid:
-    st.markdown("**🎛️ Make Coffee**")
+    st.markdown("**☕ Brew this cup**")
     bean_pct = st.slider("Coffee / Beans (%)", 1, 99, 20, 1)
     max_milk = 99 - bean_pct
     if max_milk > 0:
@@ -653,7 +654,7 @@ with col_mid:
     method_choice = st.selectbox("Process", METHOD_OPTIONS)
     temp_choice = st.radio("Temp", ["Hot", "Iced"], horizontal=True)
 
-    if st.button("☕ Rate your coffee", type="primary", use_container_width=True):
+    if st.button("☕ How's this one?", type="primary", use_container_width=True):
         player_brew = {
             "bean_pct": bean_pct,
             "water_pct": water_pct,
@@ -691,10 +692,10 @@ with col_right:
         st.markdown(
             f"""
             <div class="score-banner">
-                <div style="font-size:16px; font-weight:bold; color:#d49a6a;">
+                <div style="font-size:16px; font-weight:bold; color:#c49a6c;">
                     {r['score']}/100 &mdash; {r['grade']}
                 </div>
-                <div style="font-size:12px; color:#cbbeb5; margin-top:4px;">
+                <div style="font-size:12px; color:#d4c4b8; margin-top:4px;">
                     <strong>🎯 Optimal:</strong> {t['bean_pct']}% Beans / {t['water_pct']}% Water / {t['milk_pct']}% Milk &bull; {t['roast']} &bull; {t['method']} ({t['temp']})
                 </div>
             </div>
