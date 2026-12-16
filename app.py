@@ -368,4 +368,169 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
     Ideal Target Brew:
     - Beans: {target['bean_pct']}% ({target['roast']})
     - Water: {target['water_pct']}%
-    - Milk: {target['milk_pct
+    - Milk: {target['milk_pct']}%
+    - Method: {target['method']} ({target['temp']})
+
+    Game Score: {rating['score']}/100 ({rating['grade']})
+    """
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-3-flash-preview",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=(
+                    "You are the witty, playfully teasing judge of an office coffee game called Caffeine Protocol. "
+                    "Do NOT use any personal names. Given the coworker's situation, what the player brewed, the ideal target, "
+                    "and their score out of 100: (1) Give their creation a funny custom drink name in bold, "
+                    "(2) Tease them playfully about what happens to the coworker after drinking it (especially if their ratios, "
+                    "caffeine level, or temperature were off), and (3) Keep it punchy in 3-4 short sentences."
+                ),
+                temperature=0.85,
+            ),
+        )
+        return response.text
+    except Exception as e:
+        return f"Espresso machine hiccuped (`{e}`), but your score is **{rating['score']}/100**!"
+
+
+# --- 5. Session State Initialization ---
+if "scenario" not in st.session_state:
+    st.session_state.scenario = random.choice(SCENARIOS)
+if "rounds_played" not in st.session_state:
+    st.session_state.rounds_played = 0
+if "total_score" not in st.session_state:
+    st.session_state.total_score = 0
+if "last_result" not in st.session_state:
+    st.session_state.last_result = None
+
+
+def next_round():
+    choices = [s for s in SCENARIOS if s != st.session_state.scenario]
+    st.session_state.scenario = random.choice(choices)
+    st.session_state.last_result = None
+
+
+# --- 6. Main Game UI ---
+header_col1, header_col2 = st.columns([3, 1])
+with header_col1:
+    st.title("☕ Caffeine Protocol")
+with header_col2:
+    avg_score = (
+        round(st.session_state.total_score / st.session_state.rounds_played)
+        if st.session_state.rounds_played > 0
+        else 0
+    )
+    st.metric("Avg Rating", f"{avg_score}%", f"{st.session_state.rounds_played} served")
+
+st.caption("Read the office order below, dial in the optimal coffee chemistry, and serve it for a rating.")
+
+# Scenario Card provided by the game
+sc = st.session_state.scenario
+st.markdown(
+    f"""
+    <div class="scenario-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:13px; text-transform:uppercase; letter-spacing:1px; color:#d49a6a; font-weight:bold;">
+                📋 Incoming Office Ticket
+            </span>
+            <span style="background:#332922; padding:4px 10px; border-radius:20px; font-size:13px; font-weight:bold;">
+                🕒 {sc['time']}
+            </span>
+        </div>
+        <p style="margin:6px 0;"><strong>⏪ Just Finished:</strong> {sc['previous']}</p>
+        <p style="margin:6px 0;"><strong>⏩ Up Next:</strong> {sc['upcoming']}</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+if st.button("🎲 Deal Different Scenario", use_container_width=True):
+    next_round()
+    st.rerun()
+
+st.divider()
+
+# Player Brewing Controls + Live Mug Preview
+ctrl_col, mug_col = st.columns([1.3, 1])
+
+with ctrl_col:
+    st.subheader("🎛️ Craft Your Brew")
+    bean_pct = st.slider("Coffee / Beans (%)", min_value=5, max_value=45, value=20, step=1)
+    max_milk = 100 - bean_pct - 10
+    milk_pct = st.slider("Milk (%)", min_value=0, max_value=max_milk, value=min(20, max_milk), step=1)
+    water_pct = 100 - bean_pct - milk_pct
+    st.caption(f"💧 Auto-balanced Water: **{water_pct}%** (Total: 100%)")
+
+    roast_choice = st.selectbox("Bean Roast Profile", ROAST_OPTIONS)
+    method_choice = st.selectbox("Brewing Process", METHOD_OPTIONS)
+    temp_choice = st.radio("Serving Temp", ["Hot", "Iced"], horizontal=True)
+
+with mug_col:
+    st.subheader("🥤 Live Mix")
+    render_animated_mug(
+        bean_pct,
+        water_pct,
+        milk_pct,
+        temp_choice,
+        is_stressed=("Irritating" in sc["previous"] or "Outage" in sc["previous"]),
+    )
+
+# Serve & Rate Button
+if st.button("☕ Serve & Rate Brew", type="primary", use_container_width=True):
+    player_brew = {
+        "bean_pct": bean_pct,
+        "water_pct": water_pct,
+        "milk_pct": milk_pct,
+        "roast": roast_choice,
+        "method": method_choice,
+        "temp": temp_choice,
+    }
+    target_brew = get_optimal_target(sc)
+    rating = rate_player_brew(player_brew, target_brew)
+
+    with st.status("Customer taking the first sip...", expanded=False) as status:
+        time.sleep(0.6)
+        verdict = get_barista_verdict(sc, player_brew, target_brew, rating)
+        status.update(label=f"Rated: {rating['score']}/100!", state="complete")
+
+    st.session_state.rounds_played += 1
+    st.session_state.total_score += rating["score"]
+    st.session_state.last_result = {
+        "rating": rating,
+        "target": target_brew,
+        "player": player_brew,
+        "verdict": verdict,
+        "hint": sc["hint"],
+    }
+
+# Display Results if Served
+if st.session_state.last_result:
+    res = st.session_state.last_result
+    r = res["rating"]
+    t = res["target"]
+
+    if r["score"] >= 85:
+        st.balloons()
+
+    st.markdown(
+        f"""
+        <div class="score-card">
+            <h3 style="margin-top:0; color:#d49a6a;">Score: {r['score']}/100 &mdash; {r['grade']}</h3>
+            <p style="font-size:14px; color:#cbbeb5;">💡 <em>{res['hint']}</em></p>
+            <hr style="border-color:#38302a;">
+            <p style="margin-bottom:4px;"><strong>🎯 Optimal Protocol Was:</strong></p>
+            <ul style="margin-top:4px;">
+                <li><strong>Ratio:</strong> {t['bean_pct']}% Beans &bull; {t['water_pct']}% Water &bull; {t['milk_pct']}% Milk</li>
+                <li><strong>Roast:</strong> {t['roast']}</li>
+                <li><strong>Process:</strong> {t['method']} ({t['temp']})</li>
+            </ul>
+        </div>
+        <div class="barista-note">{res['verdict']}</div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("➡️ Next Customer Order", type="secondary", use_container_width=True):
+        next_round()
+        st.rerun()
