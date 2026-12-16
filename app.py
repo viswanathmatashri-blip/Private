@@ -113,7 +113,7 @@ with head_col:
     )
 with dev_col:
     st.markdown("<div style='padding-top:8px;'></div>", unsafe_allow_html=True)
-    dev_mode = st.checkbox("🛠️ Dev", value=False, help="Toggle Developer Mode (unlocks off-hours & shows debug logs)")
+    dev_mode = st.checkbox("🛠️ Dev", value=False, help="Toggle Developer Mode (unlocks off-hours testing)")
 
 # --- Office Closed Gate (Bypassed only if Dev Mode is ON) ---
 if not is_open and not dev_mode:
@@ -392,11 +392,10 @@ def get_offline_quip(score: int) -> str:
         return "**The HR Escalation Roast:** Bold choice—one sip of this mix and either you're vibrating through the ceiling or napping on the keyboard."
 
 
-def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict) -> tuple[str, str | None]:
-    """Returns (user_facing_text, dev_debug_info_or_none). Never exposes raw errors to normal users."""
+def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict) -> str:
     api_key = st.secrets.get("GEMINI_API_KEY", None)
     if not api_key:
-        return get_offline_quip(rating["score"]), "Missing GEMINI_API_KEY in Streamlit Secrets."
+        return get_offline_quip(rating["score"])
 
     client = genai.Client(api_key=api_key)
     prompt = f"""
@@ -411,7 +410,6 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
         "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
     )
 
-    # Free-tier models tried in priority order based on availability
     candidate_models = [
         "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
@@ -419,7 +417,6 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
         "gemini-2.0-flash-lite",
     ]
 
-    # Dynamically append any available Flash models from the user's account if needed
     try:
         available = [
             m.name.replace("models/", "")
@@ -432,7 +429,6 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
     except Exception:
         pass
 
-    errors_log = []
     for model_name in candidate_models:
         try:
             response = client.models.generate_content(
@@ -444,13 +440,11 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
                 ),
             )
             if response and response.text:
-                return response.text, f"Served via `{model_name}`"
-        except Exception as e:
-            errors_log.append(f"{model_name}: {e}")
+                return response.text
+        except Exception:
             continue
 
-    # All models failed/rate-limited -> return clean in-character quip to user, keep log for Dev mode only
-    return get_offline_quip(rating["score"]), " | ".join(errors_log)
+    return get_offline_quip(rating["score"])
 
 
 # --- Session State ---
@@ -528,7 +522,7 @@ with col_mid:
         }
         target_brew = get_optimal_target(sc)
         rating = rate_player_brew(player_brew, target_brew)
-        verdict, debug_info = get_barista_verdict(sc, player_brew, target_brew, rating)
+        verdict = get_barista_verdict(sc, player_brew, target_brew, rating)
 
         st.session_state.rounds_played += 1
         st.session_state.total_score += rating["score"]
@@ -536,7 +530,6 @@ with col_mid:
             "rating": rating,
             "target": target_brew,
             "verdict": verdict,
-            "debug": debug_info,
         }
 
 # COLUMN 3: Live Mug + Instant Rating & Verdict
@@ -567,5 +560,3 @@ with col_right:
             """,
             unsafe_allow_html=True,
         )
-        if dev_mode and res.get("debug"):
-            st.caption(f"🛠️ Dev Log: {res['debug']}")
