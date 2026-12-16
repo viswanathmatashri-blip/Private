@@ -19,7 +19,7 @@ st.markdown(
     <style>
     header[data-testid="stHeader"] { display: none; }
     .block-container {
-        padding-top: 0.75rem !important;
+        padding-top: 0.65rem !important;
         padding-bottom: 0.5rem !important;
         padding-left: 1.5rem !important;
         padding-right: 1.5rem !important;
@@ -40,7 +40,7 @@ st.markdown(
         border: 1px solid #38302a;
         border-radius: 10px;
         padding: 8px 16px;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
     }
     .panel-box {
         background: #1a1613;
@@ -94,24 +94,29 @@ is_weekday = ist_now.weekday() < 5  # Mon=0 .. Fri=4
 is_office_hours = datetime.time(8, 0) <= ist_now.time() < datetime.time(18, 0)
 is_open = is_weekday and is_office_hours
 
-# --- Top Header Bar ---
-st.markdown(
-    f"""
-    <div class="top-bar">
-        <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-size:22px; font-weight:800; color:#f3ece7;">☕ Caffeine Protocol</span>
-            <span style="font-size:12px; color:#a89b91;">| CUNADO Office Edition</span>
+# --- Top Header Bar + Discreet Developer Mode Toggle ---
+head_col, dev_col = st.columns([6.5, 1])
+with head_col:
+    st.markdown(
+        f"""
+        <div class="top-bar">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:22px; font-weight:800; color:#f3ece7;">☕ Caffeine Protocol</span>
+                <span style="font-size:12px; color:#a89b91;">| CUNADO Office Edition</span>
+            </div>
+            <div style="font-size:13px; font-weight:600; color:#d49a6a;">
+                🇮🇳 {ist_str}
+            </div>
         </div>
-        <div style="font-size:13px; font-weight:600; color:#d49a6a;">
-            🇮🇳 {ist_str}
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+        """,
+        unsafe_allow_html=True,
+    )
+with dev_col:
+    st.markdown("<div style='padding-top:8px;'></div>", unsafe_allow_html=True)
+    dev_mode = st.checkbox("🛠️ Dev", value=False, help="Toggle Developer Mode (unlocks off-hours & shows debug logs)")
 
-# --- Office Closed Gate ---
-if not is_open:
+# --- Office Closed Gate (Bypassed only if Dev Mode is ON) ---
+if not is_open and not dev_mode:
     st.markdown(
         """
         <div class="closed-box">
@@ -126,9 +131,7 @@ if not is_open:
         """,
         unsafe_allow_html=True,
     )
-    with st.expander("🛠️ Developer Override (Test Outside Office Hours)"):
-        if not st.checkbox("Temporarily unlock espresso machine for testing"):
-            st.stop()
+    st.stop()
 
 # --- Dynamic Work Update Generator ---
 OFFICE_TIMES = [
@@ -200,28 +203,26 @@ def get_optimal_target(scenario: dict) -> dict:
     method = METHOD_OPTIONS[1]
     temp = "Hot"
 
-    # Base adjustments from Up Next
     if next_tag == "tr_meeting":
-        method = METHOD_OPTIONS[0]  # Fast 45s prep since meeting is in 10 mins
-        roast = ROAST_OPTIONS[2]   # Strong kick for 2 hrs
+        method = METHOD_OPTIONS[0]
+        roast = ROAST_OPTIONS[2]
         bean_pct = 26
         milk_pct = 22
     elif next_tag == "mentee_talk":
-        method = METHOD_OPTIONS[2]  # French Press bold body
-        roast = ROAST_OPTIONS[1]   # Smooth & controlled (no jittery voice)
+        method = METHOD_OPTIONS[2]
+        roast = ROAST_OPTIONS[1]
         bean_pct = 28
         milk_pct = 8
     elif next_tag == "sap_next":
-        method = METHOD_OPTIONS[1]  # Clean V60 clarity
-        roast = ROAST_OPTIONS[0]   # High clarity Arabica
+        method = METHOD_OPTIONS[1]
+        roast = ROAST_OPTIONS[0]
         bean_pct = 24
         milk_pct = 12
 
-    # Modifiers from Just Finished
     if prev_tag in ("irritated", "annoyed"):
         milk_pct = min(40, milk_pct + 12)
         bean_pct = max(12, bean_pct - 4)
-        roast = ROAST_OPTIONS[1]  # Low jitter so they don't snap
+        roast = ROAST_OPTIONS[1]
     elif prev_tag == "excel":
         bean_pct = min(35, bean_pct + 4)
         milk_pct = max(5, milk_pct - 4)
@@ -230,7 +231,6 @@ def get_optimal_target(scenario: dict) -> dict:
     elif prev_tag == "sap":
         milk_pct = min(35, milk_pct + 5)
 
-    # Afternoon temperature tweak
     if hour >= 15 and next_tag == "sap_next":
         temp = "Iced"
 
@@ -382,11 +382,21 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
     components.html(html_code, height=155)
 
 
-# --- Gemini Verdict ---
-def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict) -> str:
+# --- Free-Tier Model Fallback & Clean Commentary ---
+def get_offline_quip(score: int) -> str:
+    if score >= 85:
+        return "**The CUNADO Executive Pour:** Smooth, dialed-in, and ready to conquer SAP and TR meetings without a single blink."
+    elif score >= 60:
+        return "**The Desk-Survival Mug:** Not quite barista-champion ratios, but it will keep your eyes open until the next coffee break."
+    else:
+        return "**The HR Escalation Roast:** Bold choice—one sip of this mix and either you're vibrating through the ceiling or napping on the keyboard."
+
+
+def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict) -> tuple[str, str | None]:
+    """Returns (user_facing_text, dev_debug_info_or_none). Never exposes raw errors to normal users."""
     api_key = st.secrets.get("GEMINI_API_KEY", None)
     if not api_key:
-        return "Add `GEMINI_API_KEY` in Streamlit Secrets for live teasing barista commentary!"
+        return get_offline_quip(rating["score"]), "Missing GEMINI_API_KEY in Streamlit Secrets."
 
     client = genai.Client(api_key=api_key)
     prompt = f"""
@@ -395,25 +405,55 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
     Target Brew: {target['bean_pct']}% Beans ({target['roast']}), {target['water_pct']}% Water, {target['milk_pct']}% Milk, {target['method']} ({target['temp']})
     Score: {rating['score']}/100 ({rating['grade']})
     """
+    sys_instruction = (
+        "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
+        "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
+        "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
+    )
+
+    # Free-tier models tried in priority order based on availability
+    candidate_models = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+    ]
+
+    # Dynamically append any available Flash models from the user's account if needed
     try:
-        response = client.models.generate_content(
-            model="gemini-3-flash-preview",
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=(
-                    "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
-                    "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
-                    "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
+        available = [
+            m.name.replace("models/", "")
+            for m in client.models.list()
+            if "flash" in m.name.lower() and "gemini" in m.name.lower()
+        ]
+        for m_name in available:
+            if m_name not in candidate_models:
+                candidate_models.append(m_name)
+    except Exception:
+        pass
+
+    errors_log = []
+    for model_name in candidate_models:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=sys_instruction,
+                    temperature=0.85,
                 ),
-                temperature=0.85,
-            ),
-        )
-        return response.text
-    except Exception as e:
-        return f"Machine hiccup (`{e}`), score: **{rating['score']}/100**."
+            )
+            if response and response.text:
+                return response.text, f"Served via `{model_name}`"
+        except Exception as e:
+            errors_log.append(f"{model_name}: {e}")
+            continue
+
+    # All models failed/rate-limited -> return clean in-character quip to user, keep log for Dev mode only
+    return get_offline_quip(rating["score"]), " | ".join(errors_log)
 
 
-# --- Session State (with auto-reset if schema changes) ---
+# --- Session State ---
 if "scenario" not in st.session_state or "prev_tag" not in st.session_state.scenario:
     st.session_state.scenario = generate_work_update()
     st.session_state.last_result = None
@@ -488,7 +528,7 @@ with col_mid:
         }
         target_brew = get_optimal_target(sc)
         rating = rate_player_brew(player_brew, target_brew)
-        verdict = get_barista_verdict(sc, player_brew, target_brew, rating)
+        verdict, debug_info = get_barista_verdict(sc, player_brew, target_brew, rating)
 
         st.session_state.rounds_played += 1
         st.session_state.total_score += rating["score"]
@@ -496,6 +536,7 @@ with col_mid:
             "rating": rating,
             "target": target_brew,
             "verdict": verdict,
+            "debug": debug_info,
         }
 
 # COLUMN 3: Live Mug + Instant Rating & Verdict
@@ -526,3 +567,5 @@ with col_right:
             """,
             unsafe_allow_html=True,
         )
+        if dev_mode and res.get("debug"):
+            st.caption(f"🛠️ Dev Log: {res['debug']}")
