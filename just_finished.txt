@@ -3,4 +3,5 @@ Staring at excel for exactly {mins} minutes
 Irritating TR meeting got over
 Mentoring mentees for 10 mins straight. Now i am tired
 Mentees getting under my skin
-Machining in SAP for last {mins} minutes. I deserve coffee now
+Machining in SAP for last {mins} minutes. I deserve coffee now.
+Assignment deadline this weekend
