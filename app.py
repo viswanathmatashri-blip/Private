@@ -15,7 +15,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# --- Compact Single-Screen CSS (Warmer café tone) ---
+# --- Compact Single-Screen CSS (Reference tone) ---
 st.markdown(
     """
     <style>
@@ -32,7 +32,7 @@ st.markdown(
         color: #f7f0e8;
     }
     div[data-testid="stVerticalBlock"] > div {
-        gap: 0.45rem !important;
+        gap: 0.5rem !important;
     }
     .top-bar {
         display: flex;
@@ -40,16 +40,25 @@ st.markdown(
         align-items: center;
         background: #261c16;
         border: 1px solid #4a382c;
-        border-radius: 14px;
-        padding: 10px 18px;
-        margin-bottom: 8px;
+        border-radius: 16px;
+        padding: 12px 20px;
+        margin-bottom: 10px;
     }
     .panel-box {
         background: #261c16;
         border: 1px solid #4a382c;
         border-radius: 16px;
-        padding: 14px 16px;
+        padding: 16px 18px;
         height: 100%;
+    }
+    .section-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #f7f0e8;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
     }
     .ticket-badge {
         background: #3d2e24;
@@ -85,17 +94,27 @@ st.markdown(
         text-align: center;
         margin-top: 40px;
     }
-    /* Soften Streamlit primary button */
+    /* Slider track styling */
+    div[data-baseweb="slider"] > div > div > div {
+        background: #3d2e24 !important;
+    }
+    div[data-baseweb="slider"] > div > div > div > div {
+        background: #d08a5a !important;
+    }
+    /* Primary button */
     .stButton > button[kind="primary"] {
         background-color: #d08a5a !important;
         border-color: #d08a5a !important;
         color: #1c1410 !important;
         border-radius: 12px !important;
         font-weight: 600 !important;
+        height: 42px;
     }
     .stButton > button[kind="primary"]:hover {
         background-color: #c07a4a !important;
-        border-color: #c07a4a !important;
+    }
+    .stCaption {
+        color: #c8b8a8 !important;
     }
     </style>
     """,
@@ -115,7 +134,7 @@ with head_col:
     st.markdown(
         f"""
         <div class="top-bar">
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:12px;">
                 <span style="font-size:22px; font-weight:800; color:#f7f0e8;">☕ Daily Brew Station</span>
                 <span style="font-size:12px; color:#c8b8a8;">Your daily coffee, your way.</span>
             </div>
@@ -424,7 +443,7 @@ def rate_player_brew(player: dict, target: dict) -> dict:
     return {"score": final_score, "grade": grade}
 
 
-# --- Compact Animated Mug ---
+# --- Richer Coffee Cup Visualization ---
 def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_stressed: bool):
     is_iced = temp == "Iced"
     shake_css = "animation: jitter 0.4s ease-in-out 4;" if is_stressed else ""
@@ -432,12 +451,12 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
     ice_display = "block" if is_iced else "none"
 
     html_code = f"""
-    <div style="display:flex; justify-content:center; align-items:center; padding: 2px 0; font-family: sans-serif;">
+    <div style="display:flex; justify-content:center; align-items:center; padding: 4px 0; font-family: sans-serif;">
       <style>
         @keyframes rise {{
           0% {{ transform: translateY(0) scaleX(1); opacity: 0; }}
-          50% {{ opacity: 0.7; }}
-          100% {{ transform: translateY(-22px) scaleX(1.2); opacity: 0; }}
+          40% {{ opacity: 0.8; }}
+          100% {{ transform: translateY(-28px) scaleX(1.3); opacity: 0; }}
         }}
         @keyframes jitter {{
           0%, 100% {{ transform: rotate(0deg); }}
@@ -453,68 +472,69 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
         }}
         .steam-box {{
           display: {steam_display};
-          gap: 10px;
-          height: 22px;
-          margin-bottom: 2px;
+          gap: 12px;
+          height: 28px;
+          margin-bottom: 4px;
         }}
         .steam {{
-          width: 5px;
-          height: 16px;
-          background: rgba(255, 248, 240, 0.55);
-          border-radius: 10px;
-          filter: blur(2.5px);
-          animation: rise 2s infinite ease-in-out;
+          width: 6px;
+          height: 20px;
+          background: rgba(255, 248, 240, 0.6);
+          border-radius: 12px;
+          filter: blur(3px);
+          animation: rise 2.4s infinite ease-in-out;
         }}
-        .steam:nth-child(2) {{ animation-delay: 0.6s; }}
-        .steam:nth-child(3) {{ animation-delay: 1.2s; }}
+        .steam:nth-child(2) {{ animation-delay: 0.7s; }}
+        .steam:nth-child(3) {{ animation-delay: 1.4s; }}
         .mug {{
           position: relative;
-          width: 105px;
-          height: 120px;
-          border: 3px solid #e8d8c8;
+          width: 130px;
+          height: 145px;
+          border: 3.5px solid #e8d8c8;
           border-top: none;
-          border-radius: 0 0 18px 18px;
+          border-radius: 0 0 22px 22px;
           overflow: hidden;
-          background: rgba(255, 255, 255, 0.05);
+          background: rgba(40, 28, 20, 0.4);
           display: flex;
           flex-direction: column-reverse;
+          box-shadow: inset 0 -4px 8px rgba(0,0,0,0.15);
         }}
         .handle {{
           position: absolute;
-          right: -22px;
-          top: 38px;
-          width: 18px;
-          height: 54px;
-          border: 4px solid #e8d8c8;
+          right: -26px;
+          top: 42px;
+          width: 22px;
+          height: 62px;
+          border: 4.5px solid #e8d8c8;
           border-left: none;
-          border-radius: 0 14px 14px 0;
+          border-radius: 0 16px 16px 0;
         }}
         .layer {{
           width: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 10px;
-          font-weight: bold;
-          transition: height 0.35s ease;
+          font-size: 11px;
+          font-weight: 700;
+          transition: height 0.4s ease;
         }}
-        .bean-layer {{ height: {bean_h}%; background: #3a2210; color: #f7f0e8; }}
-        .milk-layer {{ height: {milk_h}%; background: #f2e4d4; color: #3a2210; }}
-        .water-layer {{ height: {water_h}%; background: rgba(170, 110, 70, 0.72); color: #ffffff; }}
+        .bean-layer {{ height: {bean_h}%; background: linear-gradient(180deg, #4a2c14 0%, #2c1608 100%); color: #f7f0e8; }}
+        .milk-layer {{ height: {milk_h}%; background: linear-gradient(180deg, #f5e6d4 0%, #e8d4bc 100%); color: #3a2210; }}
+        .water-layer {{ height: {water_h}%; background: linear-gradient(180deg, rgba(180, 120, 80, 0.75) 0%, rgba(140, 90, 55, 0.8) 100%); color: #ffffff; }}
         .ice {{
           display: {ice_display};
           position: absolute;
-          top: 10px; left: 16px; width: 20px; height: 20px;
-          background: rgba(220, 245, 255, 0.55);
-          border: 1px solid rgba(255,255,255,0.8);
+          top: 12px; left: 18px; width: 22px; height: 22px;
+          background: rgba(220, 245, 255, 0.6);
+          border: 1px solid rgba(255,255,255,0.85);
           border-radius: 4px; transform: rotate(15deg);
         }}
         .ice2 {{
           display: {ice_display};
           position: absolute;
-          top: 14px; right: 18px; width: 18px; height: 18px;
-          background: rgba(220, 245, 255, 0.5);
-          border: 1px solid rgba(255,255,255,0.8);
+          top: 16px; right: 20px; width: 20px; height: 20px;
+          background: rgba(220, 245, 255, 0.55);
+          border: 1px solid rgba(255,255,255,0.85);
           border-radius: 4px; transform: rotate(-18deg);
         }}
       </style>
@@ -532,7 +552,7 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
       </div>
     </div>
     """
-    components.html(html_code, height=155)
+    components.html(html_code, height=185)
 
 
 # --- Free-Tier Model Fallback & Clean Commentary ---
@@ -623,13 +643,13 @@ avg_score = (
 # --- 3-Column Single-Screen Layout ---
 col_left, col_mid, col_right = st.columns([1.05, 1.15, 1.2], gap="medium")
 
-# COLUMN 1: Work Update, Scoreboard & Live Coffee Facts
+# COLUMN 1: Work Update
 with col_left:
     st.markdown(
         f"""
         <div class="panel-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <span style="font-size:13px; color:#d08a5a; font-weight:bold;">☕ Today at the Brew Station</span>
+            <div class="section-title">☕ Today at the Brew Station</div>
+            <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
                 <span class="ticket-badge">🕒 {sc['time']}</span>
             </div>
             <p style="margin:6px 0; font-size:14px;"><strong>⏪ Just Finished:</strong><br>{sc['previous']}</p>
@@ -649,9 +669,9 @@ with col_left:
 
     render_coffee_facts_ticker()
 
-# COLUMN 2: Compact Brew Controls
+# COLUMN 2: Brew Controls
 with col_mid:
-    st.markdown("**🎛️ Customize Your Brew**")
+    st.markdown('<div class="section-title">🎛️ Customize Your Brew</div>', unsafe_allow_html=True)
     bean_pct = st.slider("Coffee / Beans (%)", 1, 99, 20, 1)
     max_milk = 99 - bean_pct
     if max_milk > 0:
@@ -660,7 +680,8 @@ with col_mid:
         milk_pct = 0
         st.slider("Milk (%)", 0, 1, 0, 1, disabled=True)
     water_pct = 100 - bean_pct - milk_pct
-    st.caption(f"💧 Water: **{water_pct}%** &bull; Total: **100%**")
+    st.caption("Adjust the balance for your perfect cup.")
+    st.caption(f"💧 Water: **{water_pct}%** • Total: **100%**")
 
     roast_choice = st.selectbox("Bean Roast", ROAST_OPTIONS)
     method_choice = st.selectbox("Process", METHOD_OPTIONS)
@@ -687,9 +708,9 @@ with col_mid:
             "verdict": verdict,
         }
 
-# COLUMN 3: Live Mug + Instant Rating & Verdict
+# COLUMN 3: Mug Preview
 with col_right:
-    st.markdown("**✨ Your Brew Preview**")
+    st.markdown('<div class="section-title">✨ Your Brew Preview</div>', unsafe_allow_html=True)
     render_compact_mug(
         bean_pct,
         water_pct,
