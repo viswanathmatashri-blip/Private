@@ -1,4 +1,5 @@
 import datetime
+from pathlib import Path
 import random
 from zoneinfo import ZoneInfo
 import streamlit as st
@@ -382,7 +383,24 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
     components.html(html_code, height=155)
 
 
-# --- Free-Tier Model Fallback & Clean Commentary ---
+# --- External Prompt Loader & Free-Tier Model Fallback ---
+def load_system_instruction() -> str:
+    default_prompt = (
+        "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
+        "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
+        "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
+    )
+    prompt_path = Path(__file__).parent / "prompt.txt"
+    try:
+        if prompt_path.exists():
+            text = prompt_path.read_text(encoding="utf-8").strip()
+            if text:
+                return text
+    except Exception:
+        pass
+    return default_prompt
+
+
 def get_offline_quip(score: int) -> str:
     if score >= 85:
         return "**The CUNADO Executive Pour:** Smooth, dialed-in, and ready to conquer SAP and TR meetings without a single blink."
@@ -404,11 +422,7 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
     Target Brew: {target['bean_pct']}% Beans ({target['roast']}), {target['water_pct']}% Water, {target['milk_pct']}% Milk, {target['method']} ({target['temp']})
     Score: {rating['score']}/100 ({rating['grade']})
     """
-    sys_instruction = (
-        "You are the witty, teasing judge of Caffeine Protocol at CUNADO office. Do NOT use any personal names. "
-        "Give the player's brew a funny custom drink name in bold, tease them in 2-3 punchy sentences about what happens "
-        "during their TR meeting, mentee talk, or SAP session after drinking it based on their score/ratios. Keep it concise."
-    )
+    sys_instruction = load_system_instruction()
 
     candidate_models = [
         "gemini-2.5-flash",
