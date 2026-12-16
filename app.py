@@ -15,16 +15,16 @@ st.set_page_config(
     layout="wide",
 )
 
-# --- CSS tuned toward the reference ---
+# --- CSS ---
 st.markdown(
     """
     <style>
     header[data-testid="stHeader"] { display: none; }
     .block-container {
-        padding-top: 0.6rem !important;
-        padding-bottom: 0.4rem !important;
-        padding-left: 1.4rem !important;
-        padding-right: 1.4rem !important;
+        padding-top: 0.5rem !important;
+        padding-bottom: 0.3rem !important;
+        padding-left: 1.2rem !important;
+        padding-right: 1.2rem !important;
         max-width: 1400px;
     }
     .stApp {
@@ -32,7 +32,7 @@ st.markdown(
         color: #f6eee6;
     }
     div[data-testid="stVerticalBlock"] > div {
-        gap: 0.55rem !important;
+        gap: 0.5rem !important;
     }
     .top-bar {
         display: flex;
@@ -42,7 +42,7 @@ st.markdown(
         border: 1px solid #4a382c;
         border-radius: 16px;
         padding: 12px 20px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
     }
     .panel-box {
         background: #241a15;
@@ -55,7 +55,7 @@ st.markdown(
         font-size: 15.5px;
         font-weight: 700;
         color: #f6eee6;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
         display: flex;
         align-items: center;
         gap: 6px;
@@ -94,7 +94,6 @@ st.markdown(
         text-align: center;
         margin-top: 40px;
     }
-    /* Slider styling */
     div[data-baseweb="slider"] > div > div > div {
         background: #3d2e24 !important;
     }
@@ -165,7 +164,7 @@ if not is_open and not dev_mode:
     )
     st.stop()
 
-# --- File Loaders (unchanged) ---
+# --- File Loaders ---
 BASE_DIR = Path(__file__).parent
 
 DEFAULT_JUST_FINISHED = [
@@ -280,7 +279,7 @@ def render_coffee_facts_ticker():
     """
     components.html(html_code, height=130)
 
-# --- Work Update Generator (unchanged) ---
+# --- Work Update Generator ---
 OFFICE_TIMES = [
     ("09:15 AM", 9),
     ("10:05 AM", 10),
@@ -415,7 +414,7 @@ def rate_player_brew(player: dict, target: dict) -> dict:
         grade = "F — HR Incident 💀"
     return {"score": final_score, "grade": grade}
 
-# --- Much richer glass-style mug ---
+# --- Optimized Mug Component ---
 def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_stressed: bool):
     is_iced = temp == "Iced"
     shake_css = "animation: jitter 0.4s ease-in-out 4;" if is_stressed else ""
@@ -423,12 +422,12 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
     ice_display = "block" if is_iced else "none"
 
     html_code = f"""
-    <div style="display:flex; justify-content:center; align-items:center; padding: 6px 0; font-family: sans-serif;">
+    <div style="display:flex; justify-content:center; align-items:center; padding: 4px 0; font-family: sans-serif;">
       <style>
         @keyframes rise {{
           0% {{ transform: translateY(0) scaleX(1); opacity: 0; }}
           40% {{ opacity: 0.75; }}
-          100% {{ transform: translateY(-32px) scaleX(1.4); opacity: 0; }}
+          100% {{ transform: translateY(-36px) scaleX(1.5); opacity: 0; }}
         }}
         @keyframes jitter {{
           0%, 100% {{ transform: rotate(0deg); }}
@@ -444,69 +443,69 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
         }}
         .steam-box {{
           display: {steam_display};
-          gap: 14px;
-          height: 32px;
-          margin-bottom: 6px;
+          gap: 16px;
+          height: 36px;
+          margin-bottom: 4px;
         }}
         .steam {{
-          width: 7px;
-          height: 22px;
-          background: rgba(255, 248, 240, 0.65);
-          border-radius: 14px;
-          filter: blur(3.5px);
-          animation: rise 2.6s infinite ease-in-out;
+          width: 8px;
+          height: 24px;
+          background: rgba(255, 248, 240, 0.7);
+          border-radius: 16px;
+          filter: blur(4px);
+          animation: rise 2.8s infinite ease-in-out;
         }}
-        .steam:nth-child(2) {{ animation-delay: 0.8s; }}
-        .steam:nth-child(3) {{ animation-delay: 1.6s; }}
+        .steam:nth-child(2) {{ animation-delay: 0.9s; }}
+        .steam:nth-child(3) {{ animation-delay: 1.8s; }}
         .mug {{
           position: relative;
-          width: 150px;
-          height: 165px;
-          border: 4px solid #e8d8c8;
+          width: 160px;
+          height: 175px;
+          border: 4.5px solid #e8d8c8;
           border-top: none;
-          border-radius: 0 0 26px 26px;
+          border-radius: 0 0 28px 28px;
           overflow: hidden;
-          background: rgba(30, 20, 15, 0.35);
+          background: rgba(25, 16, 12, 0.4);
           display: flex;
           flex-direction: column-reverse;
-          box-shadow: inset 0 -6px 12px rgba(0,0,0,0.2), 0 4px 10px rgba(0,0,0,0.15);
+          box-shadow: inset 0 -8px 16px rgba(0,0,0,0.25), 0 6px 14px rgba(0,0,0,0.18);
         }}
         .handle {{
           position: absolute;
-          right: -30px;
-          top: 48px;
-          width: 26px;
-          height: 70px;
-          border: 5px solid #e8d8c8;
+          right: -32px;
+          top: 50px;
+          width: 28px;
+          height: 74px;
+          border: 5.5px solid #e8d8c8;
           border-left: none;
-          border-radius: 0 18px 18px 0;
+          border-radius: 0 20px 20px 0;
         }}
         .layer {{
           width: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 12px;
+          font-size: 12.5px;
           font-weight: 700;
-          transition: height 0.4s ease;
-          text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+          transition: height 0.45s ease;
+          text-shadow: 0 1px 2px rgba(0,0,0,0.3);
         }}
-        .bean-layer {{ height: {bean_h}%; background: linear-gradient(180deg, #5a3418 0%, #2c1608 100%); color: #f6eee6; }}
-        .milk-layer {{ height: {milk_h}%; background: linear-gradient(180deg, #f8ead8 0%, #ead4bc 100%); color: #3a2210; }}
-        .water-layer {{ height: {water_h}%; background: linear-gradient(180deg, rgba(190, 130, 85, 0.8) 0%, rgba(150, 95, 60, 0.85) 100%); color: #ffffff; }}
+        .bean-layer {{ height: {bean_h}%; background: linear-gradient(180deg, #6a3e1c 0%, #2c1608 100%); color: #f6eee6; }}
+        .milk-layer {{ height: {milk_h}%; background: linear-gradient(180deg, #faf0e0 0%, #ead4bc 100%); color: #3a2210; }}
+        .water-layer {{ height: {water_h}%; background: linear-gradient(180deg, rgba(200, 140, 95, 0.85) 0%, rgba(155, 100, 65, 0.9) 100%); color: #ffffff; }}
         .ice {{
           display: {ice_display};
           position: absolute;
-          top: 14px; left: 22px; width: 24px; height: 24px;
-          background: rgba(220, 245, 255, 0.65);
+          top: 16px; left: 24px; width: 26px; height: 26px;
+          background: rgba(220, 245, 255, 0.7);
           border: 1px solid rgba(255,255,255,0.9);
           border-radius: 5px; transform: rotate(15deg);
         }}
         .ice2 {{
           display: {ice_display};
           position: absolute;
-          top: 18px; right: 24px; width: 22px; height: 22px;
-          background: rgba(220, 245, 255, 0.6);
+          top: 20px; right: 26px; width: 24px; height: 24px;
+          background: rgba(220, 245, 255, 0.65);
           border: 1px solid rgba(255,255,255,0.9);
           border-radius: 5px; transform: rotate(-18deg);
         }}
@@ -525,9 +524,9 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
       </div>
     </div>
     """
-    components.html(html_code, height=210)
+    components.html(html_code, height=230)
 
-# --- Offline quip + Gemini (unchanged) ---
+# --- Offline quip + Gemini ---
 def get_offline_quip(score: int) -> str:
     if score >= 85:
         return "**The CUNADO Executive Pour:** Smooth, dialed-in, and ready to conquer SAP and TR meetings without a single blink."
@@ -581,7 +580,7 @@ def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict
             continue
     return get_offline_quip(rating["score"])
 
-# --- Session State (unchanged) ---
+# --- Session State ---
 if "scenario" not in st.session_state or "prev_tag" not in st.session_state.scenario:
     st.session_state.scenario = generate_work_update()
     st.session_state.last_result = None
