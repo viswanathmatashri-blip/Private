@@ -127,12 +127,9 @@ if not is_open:
         """,
         unsafe_allow_html=True,
     )
-    # Optional discreet test toggle at bottom for off-hours testing
     with st.expander("🛠️ Developer Override (Test Outside Office Hours)"):
         if not st.checkbox("Temporarily unlock espresso machine for testing"):
             st.stop()
-    else:
-        st.stop()
 
 # --- Scenario Pool ---
 SCENARIOS = [
