@@ -1,4 +1,5 @@
 import datetime
+import json
 from pathlib import Path
 import random
 from zoneinfo import ZoneInfo
@@ -152,6 +153,21 @@ DEFAULT_UP_NEXT = [
     "Machining in SAP for next 20 minutes. I shouldn't sleep off",
 ]
 
+DEFAULT_COFFEE_FACTS = [
+    "Light roast coffee actually has slightly more caffeine by volume than dark roast.",
+    "Coffee beans are technically the roasted seeds of a bright red cherry-like fruit.",
+    "Your cortisol levels peak between 8–9 AM; coffee hits hardest around 9:30–11:30 AM.",
+    "Robusta beans pack nearly double the caffeine of Arabica—and twice the bitterness.",
+    "Espresso has less caffeine per serving than a full mug of drip or pour-over coffee.",
+    "Adding a pinch of salt to bitter coffee neutralizes bitterness better than sugar.",
+    "Cold brew is up to 67% less acidic than hot-brewed coffee, making it easier on the stomach.",
+    "Caffeine takes about 20 minutes to hit your bloodstream and has a 5-hour half-life.",
+    "Finland consumes the most coffee per capita in the world—around 12 kg per person yearly.",
+    "Coffee was originally eaten as an energy snack mixed with animal fat in ancient Ethiopia.",
+    "Smelling fresh coffee alone can wake up brain activity before you even take a sip.",
+    "Decaf coffee isn't 100% caffeine-free—it still retains about 2 to 5 mg per cup.",
+]
+
 
 def load_lines_file(filename: str, fallback: list[str]) -> list[str]:
     file_path = BASE_DIR / filename
@@ -184,6 +200,75 @@ def load_system_instruction() -> str:
     except Exception:
         pass
     return default_prompt
+
+
+# --- Live Rotating Coffee Facts Display (7-second interval, zero page rerun) ---
+def render_coffee_facts_ticker():
+    facts = load_lines_file("coffee_facts.txt", DEFAULT_COFFEE_FACTS)
+    shuffled_facts = facts.copy()
+    random.shuffle(shuffled_facts)
+    facts_json = json.dumps(shuffled_facts)
+
+    html_code = f"""
+    <div style="
+        background: #1a1613;
+        border: 1px solid #38302a;
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-family: 'Source Sans Pro', sans-serif;
+        color: #f3ece7;
+        box-sizing: border-box;
+    ">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-size:12px; color:#d49a6a; font-weight:bold; letter-spacing:0.8px;">
+          💡 COFFEE FACTS
+        </span>
+        <span id="fact-counter" style="font-size:11px; color:#a89b91;">1 / {len(shuffled_facts)}</span>
+      </div>
+      <div id="fact-text" style="
+          font-size: 13px;
+          line-height: 1.4;
+          color: #e6dcd5;
+          min-height: 54px;
+          transition: opacity 0.4s ease;
+      ">
+        {shuffled_facts[0]}
+      </div>
+      <div style="width:100%; height:3px; background:#2b241f; border-radius:2px; margin-top:8px; overflow:hidden;">
+        <div id="fact-bar" style="width:0%; height:100%; background:#d49a6a; transition: width 7s linear;"></div>
+      </div>
+    </div>
+
+    <script>
+      const facts = {facts_json};
+      let idx = 0;
+      const textEl = document.getElementById("fact-text");
+      const countEl = document.getElementById("fact-counter");
+      const barEl = document.getElementById("fact-bar");
+
+      function restartBar() {{
+        barEl.style.transition = "none";
+        barEl.style.width = "0%";
+        void barEl.offsetWidth;
+        barEl.style.transition = "width 7s linear";
+        barEl.style.width = "100%";
+      }}
+
+      restartBar();
+
+      setInterval(() => {{
+        textEl.style.opacity = 0;
+        setTimeout(() => {{
+          idx = (idx + 1) % facts.length;
+          textEl.textContent = facts[idx];
+          countEl.textContent = (idx + 1) + " / " + facts.length;
+          textEl.style.opacity = 1;
+          restartBar();
+        }}, 350);
+      }}, 7000);
+    </script>
+    """
+    components.html(html_code, height=130)
 
 
 # --- Dynamic Work Update Generator ---
@@ -449,181 +534,4 @@ def render_compact_mug(bean_h: int, water_h: int, milk_h: int, temp: str, is_str
     components.html(html_code, height=155)
 
 
-# --- Free-Tier Model Fallback & Clean Commentary ---
-def get_offline_quip(score: int) -> str:
-    if score >= 85:
-        return "**The CUNADO Executive Pour:** Smooth, dialed-in, and ready to conquer SAP and TR meetings without a single blink."
-    elif score >= 60:
-        return "**The Desk-Survival Mug:** Not quite barista-champion ratios, but it will keep your eyes open until the next coffee break."
-    else:
-        return "**The HR Escalation Roast:** Bold choice—one sip of this mix and either you're vibrating through the ceiling or napping on the keyboard."
-
-
-def get_barista_verdict(scenario: dict, player: dict, target: dict, rating: dict) -> str:
-    api_key = st.secrets.get("GEMINI_API_KEY", None)
-    if not api_key:
-        return get_offline_quip(rating["score"])
-
-    client = genai.Client(api_key=api_key)
-    prompt = f"""
-    Work Update: Time {scenario['time']} | Just Finished: {scenario['previous']} | Up Next: {scenario['upcoming']}
-    Player Brew: {player['bean_pct']}% Beans ({player['roast']}), {player['water_pct']}% Water, {player['milk_pct']}% Milk, {player['method']} ({player['temp']})
-    Target Brew: {target['bean_pct']}% Beans ({target['roast']}), {target['water_pct']}% Water, {target['milk_pct']}% Milk, {target['method']} ({target['temp']})
-    Score: {rating['score']}/100 ({rating['grade']})
-    """
-    sys_instruction = load_system_instruction()
-
-    candidate_models = [
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
-        "gemini-2.0-flash-lite",
-    ]
-
-    try:
-        available = [
-            m.name.replace("models/", "")
-            for m in client.models.list()
-            if "flash" in m.name.lower() and "gemini" in m.name.lower()
-        ]
-        for m_name in available:
-            if m_name not in candidate_models:
-                candidate_models.append(m_name)
-    except Exception:
-        pass
-
-    for model_name in candidate_models:
-        try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=sys_instruction,
-                    temperature=0.85,
-                ),
-            )
-            if response and response.text:
-                return response.text
-        except Exception:
-            continue
-
-    return get_offline_quip(rating["score"])
-
-
-# --- Session State ---
-if "scenario" not in st.session_state or "prev_tag" not in st.session_state.scenario:
-    st.session_state.scenario = generate_work_update()
-    st.session_state.last_result = None
-if "rounds_played" not in st.session_state:
-    st.session_state.rounds_played = 0
-if "total_score" not in st.session_state:
-    st.session_state.total_score = 0
-if "last_result" not in st.session_state:
-    st.session_state.last_result = None
-
-
-def next_round():
-    st.session_state.scenario = generate_work_update()
-    st.session_state.last_result = None
-
-
-sc = st.session_state.scenario
-avg_score = (
-    round(st.session_state.total_score / st.session_state.rounds_played)
-    if st.session_state.rounds_played > 0
-    else 0
-)
-
-# --- 3-Column Single-Screen Layout ---
-col_left, col_mid, col_right = st.columns([1.05, 1.15, 1.2], gap="medium")
-
-# COLUMN 1: Work Update & Scoreboard
-with col_left:
-    st.markdown(
-        f"""
-        <div class="panel-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <span style="font-size:12px; color:#d49a6a; font-weight:bold; letter-spacing:0.8px;">📋 WORK UPDATE</span>
-                <span class="ticket-badge">🕒 {sc['time']}</span>
-            </div>
-            <p style="margin:6px 0; font-size:14px;"><strong>⏪ Just Finished:</strong><br>{sc['previous']}</p>
-            <p style="margin:8px 0 4px 0; font-size:14px;"><strong>⏩ Up Next:</strong><br>{sc['upcoming']}</p>
-            <hr style="border-color:#38302a; margin:10px 0;">
-            <div style="display:flex; justify-content:space-between; font-size:13px; color:#cbbeb5;">
-                <span>Served: <strong>{st.session_state.rounds_played}</strong></span>
-                <span>Avg Rating: <strong style="color:#d49a6a;">{avg_score}%</strong></span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if st.button("🎲 New Work Update", use_container_width=True):
-        next_round()
-        st.rerun()
-
-# COLUMN 2: Compact Brew Controls
-with col_mid:
-    st.markdown("**🎛️ Make Coffee**")
-    bean_pct = st.slider("Coffee / Beans (%)", 1, 99, 20, 1)
-    max_milk = 99 - bean_pct
-    if max_milk > 0:
-        milk_pct = st.slider("Milk (%)", 0, max_milk, min(20, max_milk), 1)
-    else:
-        milk_pct = 0
-        st.slider("Milk (%)", 0, 1, 0, 1, disabled=True)
-    water_pct = 100 - bean_pct - milk_pct
-    st.caption(f"💧 Water: **{water_pct}%** &bull; Total: **100%**")
-
-    roast_choice = st.selectbox("Bean Roast", ROAST_OPTIONS)
-    method_choice = st.selectbox("Process", METHOD_OPTIONS)
-    temp_choice = st.radio("Temp", ["Hot", "Iced"], horizontal=True)
-
-    if st.button("☕ Rate your coffee", type="primary", use_container_width=True):
-        player_brew = {
-            "bean_pct": bean_pct,
-            "water_pct": water_pct,
-            "milk_pct": milk_pct,
-            "roast": roast_choice,
-            "method": method_choice,
-            "temp": temp_choice,
-        }
-        target_brew = get_optimal_target(sc)
-        rating = rate_player_brew(player_brew, target_brew)
-        verdict = get_barista_verdict(sc, player_brew, target_brew, rating)
-
-        st.session_state.rounds_played += 1
-        st.session_state.total_score += rating["score"]
-        st.session_state.last_result = {
-            "rating": rating,
-            "target": target_brew,
-            "verdict": verdict,
-        }
-
-# COLUMN 3: Live Mug + Instant Rating & Verdict
-with col_right:
-    render_compact_mug(
-        bean_pct,
-        water_pct,
-        milk_pct,
-        temp_choice,
-        is_stressed=(sc["prev_tag"] == "irritated"),
-    )
-
-    if st.session_state.last_result:
-        res = st.session_state.last_result
-        r = res["rating"]
-        t = res["target"]
-        st.markdown(
-            f"""
-            <div class="score-banner">
-                <div style="font-size:16px; font-weight:bold; color:#d49a6a;">
-                    {r['score']}/100 &mdash; {r['grade']}
-                </div>
-                <div style="font-size:12px; color:#cbbeb5; margin-top:4px;">
-                    <strong>🎯 Optimal:</strong> {t['bean_pct']}% Beans / {t['water_pct']}% Water / {t['milk_pct']}% Milk &bull; {t['roast']} &bull; {t['method']} ({t['temp']})
-                </div>
-            </div>
-            <div class="barista-note">{res['verdict']}</div>
-            """,
-            unsafe_allow_html=True,
-        )
+# --- Free-
